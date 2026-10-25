@@ -43,7 +43,7 @@ public sealed class CreateProductRequestValidatorTests
 
         // Assert
         Assert.That(result.IsValid, Is.False);
-        Assert.That(result.Errors, Has.Exactly(1).Matches<ValidationFailure>(error => error.PropertyName == "Name"));
+        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("Name"));
     }
 
 
@@ -57,7 +57,7 @@ public sealed class CreateProductRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         // Assert
-        Assert.That(result.Errors, Has.Exactly(1).Matches<ValidationFailure>(error => error.PropertyName == "Name"));
+        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("Name"));
     }
 
 
@@ -71,7 +71,7 @@ public sealed class CreateProductRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         // Assert
-        Assert.That(result.Errors, Has.Exactly(1).Matches<ValidationFailure>(error => error.PropertyName == "Description"));
+        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("Description"));
     }
 
 
@@ -86,7 +86,7 @@ public sealed class CreateProductRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         // Assert
-        Assert.That(result.Errors, Has.Exactly(1).Matches<ValidationFailure>(error => error.PropertyName == "Price"));
+        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("Price"));
     }
 
 
@@ -100,7 +100,7 @@ public sealed class CreateProductRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         // Assert
-        Assert.That(result.Errors, Has.None.Matches<ValidationFailure>(error => error.PropertyName == "Price"));
+        Assert.That(result.Errors, Has.None.Property("PropertyName").EqualTo("Price"));
     }
 
 
@@ -115,7 +115,7 @@ public sealed class CreateProductRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         // Assert
-        Assert.That(result.Errors, Has.Exactly(1).Matches<ValidationFailure>(error => error.PropertyName == "CategoryId"));
+        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("CategoryId"));
     }
 
 
@@ -130,7 +130,7 @@ public sealed class CreateProductRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         // Assert
-        Assert.That(result.Errors, Has.Exactly(1).Matches<ValidationFailure>(error => error.PropertyName == "SellerProfileId"));
+        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("SellerProfileId"));
     }
 
 
