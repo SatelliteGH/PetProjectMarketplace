@@ -1,5 +1,6 @@
+using FluentValidation;
 using Microsoft.EntityFrameworkCore;
-using PetProject.API;
+using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Infrastructure.Persistence;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -7,19 +8,26 @@ WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 
+// validation
+builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
+
+// handlers
+builder.Services.AddScoped<CreateProductHandler>();
+
 builder.Services.AddOpenApi();
 
 WebApplication app = builder.Build();
 
+// endpoints
+app.MapCreateProductEndpoint();
+
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-
     app.UseSwaggerUI(options =>
     {
-        options.SwaggerEndpoint(
-                                "/openapi/v1.json",
-                                "PetProject API");
+        options.SwaggerEndpoint("/openapi/v1.json", "PetProject API");
     });
 }
 
