@@ -1,5 +1,6 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Infrastructure.Persistence;
 
@@ -13,6 +14,7 @@ builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidat
 
 // handlers
 builder.Services.AddScoped<CreateProductHandler>();
+builder.Services.AddScoped<CreateCategoryHandler>();
 
 builder.Services.AddOpenApi();
 
@@ -20,6 +22,7 @@ WebApplication app = builder.Build();
 
 // endpoints
 app.MapCreateProductEndpoint();
+app.MapCreateCategoryEndpoint();
 
 
 if (app.Environment.IsDevelopment())
