@@ -1,0 +1,72 @@
+﻿using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Products;
+using PetProject.API.Features.Categories.GetCategories;
+using PetProject.API.Infrastructure.Persistence;
+
+[TestFixture]
+public sealed class GetCategoriesHandlerTests
+{
+    private AppDbContext _dbContext = null!;
+    private GetCategoriesHandler _sut = null!;
+
+    [SetUp]
+    public void SetUp()
+    {
+        DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
+                                                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                                                .Options;
+
+        _dbContext = new AppDbContext(options);
+        _sut = new GetCategoriesHandler(_dbContext);
+    }
+
+    [TearDown]
+    public void TearDown()
+    {
+        _dbContext.Dispose();
+    }
+
+    [Test]
+    public async Task Handle_WhenCategoriesExist_ReturnsAllCategories()
+    {
+        _dbContext.Categories.AddRange(new Category { Name = "Electronics" },
+                                       new Category { Name = "Books" });
+
+        await _dbContext.SaveChangesAsync();
+
+        IReadOnlyList<CategoryResponse> result = await _sut.Handle();
+
+        Assert.That(result, Has.Count.EqualTo(2));
+        Assert.That(result.Select(category => category.Name), Is.EquivalentTo(["Electronics", "Books"]));
+    }
+
+    [Test]
+    public async Task Handle_WhenNoCategoriesExist_ReturnsEmptyList()
+    {
+        IReadOnlyList<CategoryResponse> result = await _sut.Handle();
+
+        Assert.That(result, Is.Empty);
+    }
+
+    [Test]
+    public async Task Handle_ReturnsCategoryIds()
+    {
+        Category category = new() { Name = "Electronics" };
+        _dbContext.Categories.Add(category);
+        await _dbContext.SaveChangesAsync();
+
+        IReadOnlyList<CategoryResponse> result = await _sut.Handle();
+
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result[0].Id, Is.EqualTo(category.Id));
+    }
+
+    [Test]
+    public async Task Handle_WhenCancellationRequested_ThrowsOperationCanceledException()
+    {
+        using CancellationTokenSource cancellationTokenSource = new();
+        await cancellationTokenSource.CancelAsync();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(async () => await _sut.Handle(cancellationTokenSource.Token));
+    }
+}
