@@ -8,6 +8,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 {
       public void Configure(EntityTypeBuilder<User> entity)
       {
+            entity.HasKey(user => user.Id);
+
             entity.HasIndex(user => user.Email)
                   .IsUnique();
 
@@ -17,6 +19,9 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
 
             entity.Property(user => user.PasswordHash)
                   .HasMaxLength(512)
+                  .IsRequired();
+
+            entity.Property(user => user.Type)
                   .IsRequired();
       }
 }

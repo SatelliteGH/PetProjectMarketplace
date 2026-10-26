@@ -3,7 +3,8 @@
 public enum UserType
 {
     Buyer,
-    Seller
+    Seller,
+    Admin
 }
 
 public class User

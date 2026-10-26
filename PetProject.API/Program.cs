@@ -1,9 +1,12 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Users;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
+using PetProject.API.Features.Users.RegisterUser;
 using PetProject.API.Infrastructure.Persistence;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -21,6 +24,11 @@ builder.Services.AddScoped<CreateProductHandler>();
 builder.Services.AddScoped<GetCategoriesHandler>();
 builder.Services.AddScoped<CreateCategoryHandler>();
 
+builder.Services.AddScoped<RegisterUserHandler>();
+
+// password hashing
+builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
 
 builder.Services.AddOpenApi();
 
@@ -32,6 +40,8 @@ app.MapCreateProductEndpoint();
 
 app.MapCreateCategoryEndpoint();
 app.MapGetCategoriesEndpoint();
+
+app.MapRegisterUserEndpoint();
 
 
 if (app.Environment.IsDevelopment())
