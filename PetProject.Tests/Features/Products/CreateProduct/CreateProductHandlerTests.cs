@@ -84,9 +84,9 @@ public sealed class CreateProductHandlerTests
         // Act
         await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request));
 
+        // Assert
         int productCount = await _dbContext.Products.CountAsync();
 
-        // Assert
         Assert.That(productCount, Is.Zero);
     }
 

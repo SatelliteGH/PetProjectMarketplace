@@ -33,6 +33,7 @@ public sealed class GetProductsHandlerTests
     [Test]
     public async Task Handle_WhenProductsExist_ReturnsPublishedProducts()
     {
+        // Arrange
         Category category = new() { Name = "Food" };
         SellerProfile seller = new()
         {
@@ -58,8 +59,10 @@ public sealed class GetProductsHandlerTests
         _dbContext.Products.Add(product);
         await _dbContext.SaveChangesAsync();
 
-        IReadOnlyList<ProductResponse> result = await _sut.Handle();
+        // Act
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest(null, null, null));
 
+        // Assert
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
@@ -74,8 +77,10 @@ public sealed class GetProductsHandlerTests
     [Test]
     public async Task Handle_WhenNoProductsExist_ReturnsEmptyList()
     {
-        IReadOnlyList<ProductResponse> result = await _sut.Handle();
+        // Act
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest(null, null, null));
 
+        // Assert
         Assert.That(result, Is.Empty);
     }
 
@@ -83,6 +88,7 @@ public sealed class GetProductsHandlerTests
     [Test]
     public async Task Handle_WhenUnpublishedProductsExist_ExcludesThem()
     {
+        // Arrange
         Category category = new() { Name = "Food" };
         SellerProfile seller = new()
         {
@@ -116,9 +122,119 @@ public sealed class GetProductsHandlerTests
 
         await _dbContext.SaveChangesAsync();
 
-        IReadOnlyList<ProductResponse> result = await _sut.Handle();
+        // Act
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest(null, null, null));
 
+        // Assert
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0].Name, Is.EqualTo("Published Food"));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenCategoryIdIsSpecified_ReturnsOnlyProductsFromCategory()
+    {
+        // Arrange
+        Category food = new() { Name = "Food" };
+        Category toys = new() { Name = "Toys" };
+
+        SellerProfile seller = new()
+        {
+            StoreName = "Pet Store",
+            User = new User
+            {
+                Email = "seller@example.com",
+                PasswordHash = "test-hash",
+                Type = UserType.Seller
+            }
+        };
+
+        _dbContext.Products.AddRange(new Product
+                                     {
+                                         Name = "Cat Food",
+                                         Description = "Food",
+                                         Price = 20m,
+                                         IsPublished = true,
+                                         Category = food,
+                                         SellerProfile = seller
+                                     },
+                                     new Product
+                                     {
+                                         Name = "Cat Toy",
+                                         Description = "Toy",
+                                         Price = 10m,
+                                         IsPublished = true,
+                                         Category = toys,
+                                         SellerProfile = seller
+                                     });
+
+        await _dbContext.SaveChangesAsync();
+
+        GetProductsRequest request = new(food.Id, null, null);
+
+        // Act
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(request);
+
+        // Assert
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result[0].Name, Is.EqualTo("Cat Food"));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenPriceRangeIsSpecified_ReturnsProductsWithinRange()
+    {
+        // Arrange
+        Category category = new() { Name = "Food" };
+
+        SellerProfile seller = new()
+        {
+            StoreName = "Pet Store",
+            User = new User
+            {
+                Email = "seller@example.com",
+                PasswordHash = "test-hash",
+                Type = UserType.Seller
+            }
+        };
+
+        _dbContext.Products.AddRange(new Product
+                                     {
+                                         Name = "Cheap Food",
+                                         Description = "Cheap",
+                                         Price = 5m,
+                                         IsPublished = true,
+                                         Category = category,
+                                         SellerProfile = seller
+                                     },
+                                     new Product
+                                     {
+                                         Name = "Medium Food",
+                                         Description = "Medium",
+                                         Price = 25m,
+                                         IsPublished = true,
+                                         Category = category,
+                                         SellerProfile = seller
+                                     },
+                                     new Product
+                                     {
+                                         Name = "Expensive Food",
+                                         Description = "Expensive",
+                                         Price = 100m,
+                                         IsPublished = true,
+                                         Category = category,
+                                         SellerProfile = seller
+                                     });
+
+        await _dbContext.SaveChangesAsync();
+
+        GetProductsRequest request = new(null, 10m, 50m);
+
+        // Act
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(request);
+
+        // Assert
+        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(result[0].Name, Is.EqualTo("Medium Food"));
     }
 }

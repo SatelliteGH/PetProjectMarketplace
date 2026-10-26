@@ -29,13 +29,16 @@ public sealed class GetCategoriesHandlerTests
     [Test]
     public async Task Handle_WhenCategoriesExist_ReturnsAllCategories()
     {
+        // Arrange
         _dbContext.Categories.AddRange(new Category { Name = "Electronics" },
                                        new Category { Name = "Books" });
 
         await _dbContext.SaveChangesAsync();
 
+        // Act
         IReadOnlyList<CategoryResponse> result = await _sut.Handle();
 
+        // Assert
         Assert.That(result, Has.Count.EqualTo(2));
         Assert.That(result.Select(category => category.Name), Is.EquivalentTo(["Electronics", "Books"]));
     }
@@ -43,20 +46,25 @@ public sealed class GetCategoriesHandlerTests
     [Test]
     public async Task Handle_WhenNoCategoriesExist_ReturnsEmptyList()
     {
+        // Act
         IReadOnlyList<CategoryResponse> result = await _sut.Handle();
 
+        // Assert
         Assert.That(result, Is.Empty);
     }
 
     [Test]
     public async Task Handle_ReturnsCategoryIds()
     {
+        // Arrange
         Category category = new() { Name = "Electronics" };
         _dbContext.Categories.Add(category);
         await _dbContext.SaveChangesAsync();
 
+        // Act
         IReadOnlyList<CategoryResponse> result = await _sut.Handle();
 
+        // Assert
         Assert.That(result, Has.Count.EqualTo(1));
         Assert.That(result[0].Id, Is.EqualTo(category.Id));
     }
@@ -64,9 +72,14 @@ public sealed class GetCategoriesHandlerTests
     [Test]
     public async Task Handle_WhenCancellationRequested_ThrowsOperationCanceledException()
     {
+        // Arrange
         using CancellationTokenSource cancellationTokenSource = new();
         await cancellationTokenSource.CancelAsync();
 
-        await Assert.ThrowsAsync<OperationCanceledException>(async () => await _sut.Handle(cancellationTokenSource.Token));
+        // Act
+        Func<Task> act = async () => await _sut.Handle(cancellationTokenSource.Token);
+
+        // Assert
+        await Assert.ThrowsAsync<OperationCanceledException>(act);
     }
 }
