@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using PetProject.API.Features.Categories.CreateCategory;
+using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Infrastructure.Persistence;
 
@@ -14,7 +15,10 @@ builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidat
 
 // handlers
 builder.Services.AddScoped<CreateProductHandler>();
+
+builder.Services.AddScoped<GetCategoriesHandler>();
 builder.Services.AddScoped<CreateCategoryHandler>();
+
 
 builder.Services.AddOpenApi();
 
@@ -22,16 +26,15 @@ WebApplication app = builder.Build();
 
 // endpoints
 app.MapCreateProductEndpoint();
+
 app.MapCreateCategoryEndpoint();
+app.MapGetCategoriesEndpoint();
 
 
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.UseSwaggerUI(options =>
-    {
-        options.SwaggerEndpoint("/openapi/v1.json", "PetProject API");
-    });
+    app.UseSwaggerUI(options => { options.SwaggerEndpoint("/openapi/v1.json", "PetProject API"); });
 }
 
 app.UseHttpsRedirection();
