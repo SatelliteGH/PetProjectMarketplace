@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
+using PetProject.API.Features.Products.GetProducts;
 using PetProject.API.Infrastructure.Persistence;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -14,6 +15,7 @@ builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(builder
 builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
 
 // handlers
+builder.Services.AddScoped<GetProductsHandler>();
 builder.Services.AddScoped<CreateProductHandler>();
 
 builder.Services.AddScoped<GetCategoriesHandler>();
@@ -25,6 +27,7 @@ builder.Services.AddOpenApi();
 WebApplication app = builder.Build();
 
 // endpoints
+app.MapGetProductsEndpoint();
 app.MapCreateProductEndpoint();
 
 app.MapCreateCategoryEndpoint();
