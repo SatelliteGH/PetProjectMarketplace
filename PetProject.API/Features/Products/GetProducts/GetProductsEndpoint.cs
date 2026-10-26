@@ -1,4 +1,7 @@
-﻿namespace PetProject.API.Features.Products.GetProducts;
+﻿using FluentValidation;
+using FluentValidation.Results;
+
+namespace PetProject.API.Features.Products.GetProducts;
 
 public static class GetProductsEndpoint
 {
@@ -9,9 +12,17 @@ public static class GetProductsEndpoint
 
 
     private static async Task<IResult> GetProducts([AsParameters] GetProductsRequest request,
+                                                   IValidator<GetProductsRequest> validator,
                                                    GetProductsHandler handler,
                                                    CancellationToken cancellationToken)
     {
+        ValidationResult validationResult = await validator.ValidateAsync(request, cancellationToken);
+
+        if (!validationResult.IsValid)
+        {
+            return Results.ValidationProblem(validationResult.ToDictionary());
+        }
+
         IReadOnlyList<ProductResponse> products = await handler.Handle(request, cancellationToken);
 
         return Results.Ok(products);
