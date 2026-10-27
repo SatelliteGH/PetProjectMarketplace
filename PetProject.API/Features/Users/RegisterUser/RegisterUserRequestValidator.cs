@@ -8,22 +8,24 @@ public sealed class RegisterUserRequestValidator : AbstractValidator<RegisterUse
     public RegisterUserRequestValidator()
     {
         RuleFor(request => request.Email)
-            .NotEmpty()
-            .EmailAddress()
-            .MaximumLength(254);
+           .NotEmpty()
+           .EmailAddress()
+           .MaximumLength(254);
 
         RuleFor(request => request.Password)
-            .NotEmpty()
-            .MinimumLength(8)
-            .MaximumLength(128);
+           .NotEmpty()
+           .MinimumLength(8)
+           .MaximumLength(128);
 
-        RuleFor(request => request.Type)
-            .Must(type => type is UserType.Buyer or UserType.Seller)
-            .WithMessage("Only Buyer and Seller accounts can be registered.");
+        RuleFor(request => request.Role)
+           .Must(role =>
+                     string.Equals(role?.Trim(), "Buyer", StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(role?.Trim(), "Seller", StringComparison.OrdinalIgnoreCase))
+           .WithMessage("Only Buyer and Seller accounts can be registered.");
 
         RuleFor(request => request.StoreName)
-            .NotEmpty()
-            .MaximumLength(100)
-            .When(request => request.Type == UserType.Seller);
+           .NotEmpty()
+           .MaximumLength(100)
+           .When(request => string.Equals(request.Role?.Trim(), "Seller", StringComparison.OrdinalIgnoreCase));
     }
 }

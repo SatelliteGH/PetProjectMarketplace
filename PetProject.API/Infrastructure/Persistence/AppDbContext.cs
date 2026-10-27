@@ -6,24 +6,30 @@ namespace PetProject.API.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext
 {
-      public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
-      {
-      }
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    {
+    }
 
 
-      public DbSet<User> Users => Set<User>();
+    public DbSet<User> Users => Set<User>();
 
-      public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();
+    public DbSet<SellerProfile> SellerProfiles => Set<SellerProfile>();
 
-      public DbSet<Category> Categories => Set<Category>();
+    public DbSet<Category> Categories => Set<Category>();
 
-      public DbSet<Product> Products => Set<Product>();
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<Role> Roles => Set<Role>();
+
+    public DbSet<Permission> Permissions => Set<Permission>();
+
+    public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
 
 
-      protected override void OnModelCreating(ModelBuilder modelBuilder)
-      {
-            base.OnModelCreating(modelBuilder);
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        base.OnModelCreating(modelBuilder);
 
-            modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-      }
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
 }

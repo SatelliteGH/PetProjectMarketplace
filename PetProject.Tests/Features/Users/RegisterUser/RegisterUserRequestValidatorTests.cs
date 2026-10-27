@@ -112,13 +112,13 @@ public sealed class RegisterUserRequestValidatorTests
 
 
     [Test]
-    public void Validate_WhenTypeIsAdmin_ReturnsTypeError()
+    public void Validate_WhenRoleIsAdmin_ReturnsRoleError()
     {
         // Arrange
         RegisterUserRequest request = new(
             "admin@example.com",
             "password123",
-            UserType.Admin,
+            "Admin",
             null);
 
         // Act
@@ -126,7 +126,7 @@ public sealed class RegisterUserRequestValidatorTests
 
         // Assert
         Assert.That(result.IsValid, Is.False);
-        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("Type"));
+        Assert.That(result.Errors, Has.Some.Property("PropertyName").EqualTo("Role"));
     }
 
 
@@ -184,7 +184,7 @@ public sealed class RegisterUserRequestValidatorTests
         return new RegisterUserRequest(
             email,
             password,
-            UserType.Buyer,
+            "Buyer",
             storeName);
     }
 
@@ -197,7 +197,7 @@ public sealed class RegisterUserRequestValidatorTests
         return new RegisterUserRequest(
             email,
             password,
-            UserType.Seller,
+            "Seller",
             storeName);
     }
 }

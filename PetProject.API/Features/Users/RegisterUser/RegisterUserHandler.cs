@@ -11,7 +11,7 @@ public sealed class RegisterUserHandler(AppDbContext dbContext,
     public async Task<int> Handle(RegisterUserRequest request,
                                   CancellationToken cancellationToken = default)
     {
-        string email = request.Email.Trim();
+        string email = request.Email.Trim().ToLowerInvariant();
 
         bool emailExists = await dbContext.Users.AnyAsync(user => user.Email == email, cancellationToken);
 
@@ -20,15 +20,30 @@ public sealed class RegisterUserHandler(AppDbContext dbContext,
             throw new UserAlreadyExistsException();
         }
 
+        string roleName = request.Role.Trim().ToLowerInvariant() switch
+        {
+            "buyer" => "Buyer",
+            "seller" => "Seller",
+            _ => throw new RegistrationRoleNotAllowedException()
+        };
+
+        Role? role = await dbContext.Roles.SingleOrDefaultAsync(role => role.Name == roleName, cancellationToken);
+
+        if (role is null)
+        {
+            throw new RegistrationRoleNotFoundException(roleName);
+        }
+
         User user = new()
         {
             Email = email,
-            Type = request.Type
+            RoleId = role.Id,
+            Role = role
         };
 
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 
-        if (request.Type == UserType.Seller)
+        if (roleName == "Seller")
         {
             user.SellerProfile = new SellerProfile
             {
@@ -45,3 +60,8 @@ public sealed class RegisterUserHandler(AppDbContext dbContext,
 }
 
 public sealed class UserAlreadyExistsException : Exception;
+
+public sealed class RegistrationRoleNotAllowedException : Exception;
+
+public sealed class RegistrationRoleNotFoundException(string roleName)
+    : Exception($"Registration role '{roleName}' was not found.");

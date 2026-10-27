@@ -21,7 +21,14 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                   .HasMaxLength(512)
                   .IsRequired();
 
-            entity.Property(user => user.Type)
-                  .IsRequired();
+            entity.HasOne(user => user.Role)
+                  .WithMany(role => role.Users)
+                  .HasForeignKey(user => user.RoleId)
+                  .OnDelete(DeleteBehavior.Restrict);
+
+            entity.HasOne(user => user.SellerProfile)
+                  .WithOne(profile => profile.User)
+                  .HasForeignKey<SellerProfile>(profile => profile.UserId)
+                  .OnDelete(DeleteBehavior.Cascade);
       }
 }

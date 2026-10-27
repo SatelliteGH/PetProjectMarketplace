@@ -42,7 +42,6 @@ public sealed class GetProductsHandlerTests
             {
                 Email = "seller@example.com",
                 PasswordHash = "test-hash",
-                Type = UserType.Seller
             }
         };
 
@@ -97,7 +96,8 @@ public sealed class GetProductsHandlerTests
             {
                 Email = "seller@example.com",
                 PasswordHash = "test-hash",
-                Type = UserType.Seller
+                Role = new Role { Name = "Seller" },
+                RoleId = 1
             }
         };
 
@@ -145,7 +145,8 @@ public sealed class GetProductsHandlerTests
             {
                 Email = "seller@example.com",
                 PasswordHash = "test-hash",
-                Type = UserType.Seller
+                Role = new Role { Name = "Seller" },
+                RoleId = 1
             }
         };
 
@@ -194,7 +195,8 @@ public sealed class GetProductsHandlerTests
             {
                 Email = "seller@example.com",
                 PasswordHash = "test-hash",
-                Type = UserType.Seller
+                Role = new Role { Name = "Seller" },
+                RoleId = 1
             }
         };
 

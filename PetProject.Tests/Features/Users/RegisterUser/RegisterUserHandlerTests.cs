@@ -24,6 +24,12 @@ public sealed class RegisterUserHandlerTests
         _dbContext = new AppDbContext(options);
         _passwordHasher = new PasswordHasher<User>();
         _handler = new RegisterUserHandler(_dbContext, _passwordHasher);
+
+        _dbContext.Roles.AddRange(new Role { Name = "Buyer" },
+                                  new Role { Name = "Seller" },
+                                  new Role { Name = "Admin" });
+
+        _dbContext.SaveChanges();
     }
 
 
@@ -41,7 +47,7 @@ public sealed class RegisterUserHandlerTests
         RegisterUserRequest request = new(
             "  buyer@example.com  ",
             "password123",
-            UserType.Buyer,
+            "Buyer",
             null);
 
         // Act
@@ -57,7 +63,8 @@ public sealed class RegisterUserHandlerTests
         Assert.Multiple(() =>
         {
             Assert.That(user!.Email, Is.EqualTo("buyer@example.com"));
-            Assert.That(user.Type, Is.EqualTo(UserType.Buyer));
+            Assert.That(user.Role, Is.Not.Null);
+            Assert.That(user.Role.Name, Is.EqualTo("Buyer"));
             Assert.That(user.SellerProfile, Is.Null);
         });
     }
@@ -70,7 +77,7 @@ public sealed class RegisterUserHandlerTests
         RegisterUserRequest request = new(
             "buyer@example.com",
             "password123",
-            UserType.Buyer,
+            "Buyer",
             null);
 
         // Act
@@ -97,7 +104,7 @@ public sealed class RegisterUserHandlerTests
         RegisterUserRequest request = new(
             "seller@example.com",
             "password123",
-            UserType.Seller,
+            "Seller",
             "  Best Store  ");
 
         // Act
@@ -105,11 +112,12 @@ public sealed class RegisterUserHandlerTests
 
         // Assert
         User? user = await _dbContext.Users
+                                     .Include(user => user.Role)
                                      .Include(user => user.SellerProfile)
                                      .SingleOrDefaultAsync(user => user.Id == userId);
 
         Assert.That(user, Is.Not.Null);
-        Assert.That(user!.Type, Is.EqualTo(UserType.Seller));
+        Assert.That(user!.Role.Name, Is.EqualTo("Seller"));
         Assert.That(user.SellerProfile, Is.Not.Null);
         Assert.Multiple(() =>
         {
@@ -126,13 +134,13 @@ public sealed class RegisterUserHandlerTests
         RegisterUserRequest firstRequest = new(
             "buyer@example.com",
             "password123",
-            UserType.Buyer,
+            "Buyer",
             null);
 
         RegisterUserRequest secondRequest = new(
             "  buyer@example.com  ",
             "password456",
-            UserType.Buyer,
+            "Buyer",
             null);
 
         await _handler.Handle(firstRequest);
