@@ -10,14 +10,12 @@ public static class RegisterUserEndpoint
         app.MapPost("/api/users/register", RegisterUser);
     }
 
-    private static async Task<IResult> RegisterUser(
-        RegisterUserRequest request,
-        IValidator<RegisterUserRequest> validator,
-        RegisterUserHandler handler,
-        CancellationToken cancellationToken)
+    private static async Task<IResult> RegisterUser(RegisterUserRequest request,
+                                                    IValidator<RegisterUserRequest> validator,
+                                                    RegisterUserHandler handler,
+                                                    CancellationToken cancellationToken)
     {
-        ValidationResult validationResult =
-            await validator.ValidateAsync(request, cancellationToken);
+        ValidationResult validationResult = await validator.ValidateAsync(request, cancellationToken);
 
         if (!validationResult.IsValid)
         {
@@ -28,9 +26,7 @@ public static class RegisterUserEndpoint
         {
             int userId = await handler.Handle(request, cancellationToken);
 
-            return Results.Created(
-                $"/api/users/{userId}",
-                new { id = userId });
+            return Results.Created($"/api/users/{userId}", new { id = userId });
         }
         catch (UserAlreadyExistsException)
         {
