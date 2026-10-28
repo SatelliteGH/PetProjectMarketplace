@@ -17,6 +17,7 @@ using PetProject.API.Features.Products.GetProducts;
 using PetProject.API.Features.Users.LoginUser;
 using PetProject.API.Features.Users.RegisterUser;
 using PetProject.API.Infrastructure.Authentication;
+using PetProject.API.Infrastructure.Authorization;
 using PetProject.API.Infrastructure.Persistence;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
@@ -29,6 +30,8 @@ builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddAuthorization();
+
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 
 // validation
 builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
