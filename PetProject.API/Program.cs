@@ -1,7 +1,14 @@
+using System.Security.Claims;
+using System.Text;
 using System.Text.Json.Serialization;
 using FluentValidation;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.JsonWebTokens;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
@@ -19,19 +26,9 @@ builder.Services.ConfigureHttpJsonOptions(options => { options.SerializerOptions
 
 
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
-builder.Services.AddOptions<JwtOptions>()
-       .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
-       .Validate(options => !string.IsNullOrWhiteSpace(options.SecretKey),
-                 "JWT secret key is required.")
-       .Validate(options => options.SecretKey.Length >= 32,
-                 "JWT secret key must contain at least 32 characters.")
-       .Validate(options => !string.IsNullOrWhiteSpace(options.Issuer),
-                 "JWT issuer is required.")
-       .Validate(options => !string.IsNullOrWhiteSpace(options.Audience),
-                 "JWT audience is required.")
-       .Validate(options => options.ExpirationMinutes > 0,
-                 "JWT expiration must be positive.")
-       .ValidateOnStart();
+
+builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddAuthorization();
 
 // validation
 builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
@@ -50,10 +47,44 @@ builder.Services.AddScoped<LoginUserHandler>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(options =>
+{
+    options.AddDocumentTransformer((document, context, cancellationToken) =>
+    {
+        document.Components ??= new OpenApiComponents();
+        document.Components.SecuritySchemes = new Dictionary<string, IOpenApiSecurityScheme>();
+
+        document.Components.SecuritySchemes["Bearer"] = new OpenApiSecurityScheme
+        {
+            Type = SecuritySchemeType.Http,
+            Scheme = "bearer",
+            BearerFormat = "JWT",
+            Description = "Введите JWT access token."
+        };
+
+        return Task.CompletedTask;
+    });
+
+    options.AddOperationTransformer((operation, context, cancellationToken) =>
+    {
+        if (context.Description.ActionDescriptor.EndpointMetadata.OfType<IAuthorizeData>().Any())
+        {
+            operation.Security ??= [];
+            operation.Security.Add(new OpenApiSecurityRequirement
+            {
+                [new OpenApiSecuritySchemeReference("Bearer", context.Document)] = []
+            });
+        }
+
+        return Task.CompletedTask;
+    });
+});
 builder.Services.AddEndpointsApiExplorer();
 
 WebApplication app = builder.Build();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 // endpoints
 app.MapGetProductsEndpoint();
@@ -73,6 +104,13 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.MapGet("/api/users/me", (ClaimsPrincipal user) =>
+    {
+        string? userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+        return Results.Ok(new { UserId = userId });
+    })
+   .RequireAuthorization();
 
 app.MapGet("/db-check", async (AppDbContext db) =>
 {
