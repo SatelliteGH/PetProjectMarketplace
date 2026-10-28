@@ -20,7 +20,7 @@ public sealed class CreateProductRequestValidatorTests
     public void Validate_WhenRequestIsValid_ReturnsSuccess()
     {
         // Arrange
-        CreateProductRequest request = new("Gaming Mouse", "Wireless gaming mouse", 99.99m, 1, 1);
+        CreateProductRequest request = new("Gaming Mouse", "Wireless gaming mouse", 99.99m, 1);
 
         // Act
         ValidationResult result = _validator.Validate(request);
@@ -119,31 +119,14 @@ public sealed class CreateProductRequestValidatorTests
     }
 
 
-    [TestCase(0)]
-    [TestCase(-1)]
-    public void Validate_WhenSellerProfileIdIsInvalid_ReturnsSellerProfileIdError(int sellerProfileId)
-    {
-        // Arrange
-        CreateProductRequest request = CreateValidRequest(sellerProfileId: sellerProfileId);
-
-        // Act
-        ValidationResult result = _validator.Validate(request);
-
-        // Assert
-        Assert.That(result.Errors, Has.Exactly(1).Property("PropertyName").EqualTo("SellerProfileId"));
-    }
-
-
     private static CreateProductRequest CreateValidRequest(string name = "Gaming Mouse",
                                                            string description = "Wireless gaming mouse",
                                                            decimal price = 99.99m,
-                                                           int categoryId = 1,
-                                                           int sellerProfileId = 1)
+                                                           int categoryId = 1)
     {
         return new CreateProductRequest(name,
                                         description,
                                         price,
-                                        categoryId,
-                                        sellerProfileId);
+                                        categoryId);
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Products;
+using PetProject.API.Domain.Users;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Infrastructure.Persistence;
 
@@ -10,6 +11,7 @@ public sealed class CreateProductHandlerTests
 {
     private AppDbContext _dbContext = null!;
     private CreateProductHandler _handler = null!;
+    private const int UserId = 1;
 
     [SetUp]
     public void SetUp()
@@ -38,12 +40,13 @@ public sealed class CreateProductHandlerTests
         };
 
         _dbContext.Categories.Add(category);
+        _dbContext.SellerProfiles.Add(new SellerProfile { UserId = UserId });
         await _dbContext.SaveChangesAsync();
 
         CreateProductRequest request = CreateValidRequest(categoryId: category.Id);
 
         // Act
-        int productId = await _handler.Handle(request);
+        int productId = await _handler.Handle(request, UserId);
 
         // Assert
         Product? product = await _dbContext.Products.SingleOrDefaultAsync(product => product.Id == productId);
@@ -56,33 +59,60 @@ public sealed class CreateProductHandlerTests
             Assert.That(product.Description, Is.EqualTo("Wireless gaming mouse"));
             Assert.That(product.Price, Is.EqualTo(99.99m));
             Assert.That(product.CategoryId, Is.EqualTo(category.Id));
-            Assert.That(product.SellerProfileId, Is.EqualTo(1));
+            Assert.That(product.SellerProfileId, Is.EqualTo(UserId));
             Assert.That(product.IsPublished, Is.False);
         });
+    }
+
+    [Test]
+    public async Task Handle_WhenSellerProfileDoesNotExist_ThrowsSellerProfileNotFoundException()
+    {
+        // Arrange
+        Category category = new()
+        {
+            Name = "Electronics"
+        };
+
+        _dbContext.Categories.Add(category);
+        await _dbContext.SaveChangesAsync();
+
+        CreateProductRequest request = CreateValidRequest(categoryId: category.Id);
+
+        // Act
+        SellerProfileNotFoundException? exception = await Assert.ThrowsAsync<SellerProfileNotFoundException>(() => _handler.Handle(request, UserId));
+
+        // Assert
+        Assert.That(exception, Is.Not.Null);
     }
 
     [Test]
     public async Task Handle_WhenCategoryDoesNotExist_ThrowsInvalidOperationException()
     {
         // Arrange
+        _dbContext.SellerProfiles.Add(new SellerProfile { UserId = UserId });
+        await _dbContext.SaveChangesAsync();
+
         CreateProductRequest request = CreateValidRequest(categoryId: 999);
 
         // Act
-        InvalidOperationException? exception = await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request));
+        InvalidOperationException? exception = await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request, UserId));
 
         // Assert
         Assert.That(exception, Is.Not.Null);
-        Assert.That(exception!.Message, Does.Contain("999"));
+        Assert.That(exception!.Message, Does.Contain("Category"));
     }
 
     [Test]
     public async Task Handle_WhenCategoryDoesNotExist_DoesNotSaveProduct()
     {
         // Arrange
+        _dbContext.SellerProfiles.Add(new SellerProfile { UserId = UserId });
+        await _dbContext.SaveChangesAsync();
+
         CreateProductRequest request = CreateValidRequest(categoryId: 999);
 
         // Act
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request, UserId));
 
         // Assert
         int productCount = await _dbContext.Products.CountAsync();
@@ -95,7 +125,6 @@ public sealed class CreateProductHandlerTests
         return new CreateProductRequest("Gaming Mouse",
                                         "Wireless gaming mouse",
                                         99.99m,
-                                        categoryId,
-                                        1);
+                                        categoryId);
     }
 }
