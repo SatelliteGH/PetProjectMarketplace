@@ -9,6 +9,11 @@ public static class AuthorizationExtensions
                  {
                      policy.RequireAuthenticatedUser();
                      policy.AddRequirements(new PermissionRequirement(PermissionCodes.ProductsCreate));
+                 })
+                .AddPolicy(PermissionCodes.ProductsEditOwn, policy =>
+                 {
+                     policy.RequireAuthenticatedUser();
+                     policy.AddRequirements(new PermissionRequirement(PermissionCodes.ProductsEditOwn));
                  });
 
         return services;
