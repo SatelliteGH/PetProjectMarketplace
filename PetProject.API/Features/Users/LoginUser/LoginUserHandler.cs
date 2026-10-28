@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Users;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Persistence;
@@ -29,8 +30,4 @@ public sealed class LoginUserHandler(AppDbContext dbContext,
 
         return new LoginUserResponse(accessToken);
     }
-}
-
-public sealed class InvalidCredentialsException : Exception
-{
 }

@@ -14,3 +14,5 @@ public class CategoryNotFoundException : Exception;
 public sealed class ProductNotFoundException : Exception;
 
 public sealed class ProductOwnershipException : Exception;
+
+public sealed class InvalidCredentialsException : Exception;

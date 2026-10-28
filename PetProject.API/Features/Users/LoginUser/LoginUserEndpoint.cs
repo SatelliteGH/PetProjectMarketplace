@@ -1,6 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
-using Microsoft.AspNetCore.Mvc;
+using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Users.LoginUser;
 
