@@ -12,6 +12,8 @@ builder.Services.ConfigureHttpJsonOptions(options => { options.SerializerOptions
 
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
+builder.Services.AddExceptionHandler<AppExceptionHandler>();
+
 builder.Services.App_AddJwtAuthentication(builder.Configuration); // own
 builder.Services.App_AddAuthorizationWithPolicies();              // own
 
@@ -20,6 +22,7 @@ builder.Services.App_AddOpenApiConfiguration(); // own
 
 WebApplication app = builder.Build();
 
+app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();
 

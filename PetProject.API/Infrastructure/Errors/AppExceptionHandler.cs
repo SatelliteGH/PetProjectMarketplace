@@ -1,0 +1,82 @@
+using Microsoft.AspNetCore.Diagnostics;
+using Microsoft.AspNetCore.Mvc;
+using PetProject.API.Domain.Exceptions;
+
+public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(HttpContext httpContext,
+                                                Exception exception,
+                                                CancellationToken cancellationToken)
+    {
+        (int StatusCode, string Title, string? Detail) error = ParseException(exception);
+
+        if (error.StatusCode == StatusCodes.Status500InternalServerError)
+        {
+            logger.LogError(exception,
+                            "Unhandled exception while processing {Method} {Path}",
+                            httpContext.Request.Method,
+                            httpContext.Request.Path);
+        }
+
+        httpContext.Response.StatusCode = error.StatusCode;
+
+        ProblemDetails problemDetails = new()
+        {
+            Status = error.StatusCode,
+            Title = error.Title,
+            Detail = error.Detail,
+            Instance = httpContext.Request.Path,
+            Extensions =
+            {
+                ["traceId"] = httpContext.TraceIdentifier
+            }
+        };
+
+        await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);
+
+        return true;
+    }
+
+
+    private static (int, string, string?) ParseException(Exception exception)
+    {
+        return exception switch
+        {
+            ProductNotFoundException => (StatusCodes.Status404NotFound,
+                                         "Product not found",
+                                         "The requested product does not exist."),
+
+            CategoryNotFoundException => (StatusCodes.Status404NotFound,
+                                          "Category not found",
+                                          "The requested category does not exist."),
+
+            ProductOwnershipException => (StatusCodes.Status403Forbidden,
+                                          "Forbidden",
+                                          "You cannot modify this product."),
+
+            SellerProfileNotFoundException => (StatusCodes.Status403Forbidden,
+                                               "Forbidden",
+                                               "Seller profile was not found."),
+
+            UserAlreadyExistsException => (StatusCodes.Status409Conflict,
+                                           "User already exists",
+                                           "A user with this email already exists."),
+
+            InvalidCredentialsException => (StatusCodes.Status401Unauthorized,
+                                            "Invalid credentials",
+                                            "Email or password is incorrect."),
+
+            RegistrationRoleNotAllowedException => (StatusCodes.Status403Forbidden,
+                                                    "Registration role not allowed",
+                                                    "The requested registration role is not allowed."),
+
+            RegistrationRoleNotFoundException registrationException => (StatusCodes.Status404NotFound,
+                                                                        "Registration role not found",
+                                                                        registrationException.Message),
+
+            _ => (StatusCodes.Status500InternalServerError,
+                  "Internal server error",
+                  null)
+        };
+    }
+}
