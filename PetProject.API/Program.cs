@@ -7,6 +7,7 @@ using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
+using PetProject.API.Features.Users.LoginUser;
 using PetProject.API.Features.Users.RegisterUser;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Persistence;
@@ -43,12 +44,14 @@ builder.Services.AddScoped<GetCategoriesHandler>();
 builder.Services.AddScoped<CreateCategoryHandler>();
 
 builder.Services.AddScoped<RegisterUserHandler>();
+builder.Services.AddScoped<LoginUserHandler>();
 
 // password hashing
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 
 
 builder.Services.AddOpenApi();
+builder.Services.AddEndpointsApiExplorer();
 
 WebApplication app = builder.Build();
 
@@ -60,6 +63,7 @@ app.MapCreateCategoryEndpoint();
 app.MapGetCategoriesEndpoint();
 
 app.MapRegisterUserEndpoint();
+app.MapLoginUserEndpoint();
 
 
 if (app.Environment.IsDevelopment())
