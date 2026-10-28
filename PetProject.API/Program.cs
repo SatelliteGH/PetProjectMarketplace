@@ -14,6 +14,7 @@ using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
+using PetProject.API.Features.Products.PublishProduct;
 using PetProject.API.Features.Products.UpdateProduct;
 using PetProject.API.Features.Users.LoginUser;
 using PetProject.API.Features.Users.RegisterUser;
@@ -41,6 +42,7 @@ builder.Services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidat
 builder.Services.AddScoped<GetProductsHandler>();
 builder.Services.AddScoped<CreateProductHandler>();
 builder.Services.AddScoped<UpdateProductHandler>();
+builder.Services.AddScoped<PublishProductHandler>();
 
 builder.Services.AddScoped<GetCategoriesHandler>();
 builder.Services.AddScoped<CreateCategoryHandler>();
@@ -95,6 +97,7 @@ app.UseAuthorization();
 app.MapGetProductsEndpoint();
 app.MapCreateProductEndpoint();
 app.MapUpdateProductEndpoint();
+app.MapEndpointEndpoint();
 
 app.MapCreateCategoryEndpoint();
 app.MapGetCategoriesEndpoint();
