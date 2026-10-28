@@ -1,4 +1,7 @@
-﻿namespace PetProject.API.Domain.Exceptions;
+﻿using Microsoft.EntityFrameworkCore;
+using Npgsql;
+
+namespace PetProject.API.Domain.Exceptions;
 
 public class SellerProfileNotFoundException : Exception;
 
@@ -11,8 +14,24 @@ public sealed class RegistrationRoleNotFoundException(string roleName)
 
 public class CategoryNotFoundException : Exception;
 
+public sealed class CategoryAlreadyExistsException : Exception;
+
 public sealed class ProductNotFoundException : Exception;
 
 public sealed class ProductOwnershipException : Exception;
 
 public sealed class InvalidCredentialsException : Exception;
+
+public static class ExceptionExtensions
+{
+    public static bool IsUniqueViolation(this DbUpdateException dbException)
+    {
+        for (Exception? current = dbException; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+                return true;
+        }
+
+        return false;
+    }
+}

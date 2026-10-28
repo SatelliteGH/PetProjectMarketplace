@@ -2,8 +2,6 @@ using System.Security.Claims;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using PetProject.API.Domain.Exceptions;
-using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.UpdateProduct;
@@ -34,22 +32,8 @@ public static class UpdateProductEndpoint
         if (!validationResult.IsValid)
             return Results.ValidationProblem(validationResult.ToDictionary());
 
-        try
-        {
-            await handler.Handle(id, userId, request, cancellationToken);
-            return Results.NoContent();
-        }
-        catch (ProductNotFoundException)
-        {
-            return Results.NotFound();
-        }
-        catch (ProductOwnershipException)
-        {
-            return Results.Forbid();
-        }
-        catch (CategoryNotFoundException)
-        {
-            return Results.NotFound();
-        }
+
+        await handler.Handle(id, userId, request, cancellationToken);
+        return Results.NoContent();
     }
 }

@@ -1,6 +1,5 @@
 using FluentValidation;
 using FluentValidation.Results;
-using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Users.RegisterUser;
 
@@ -10,6 +9,7 @@ public static class RegisterUserEndpoint
     {
         app.MapPost("/api/users/register", RegisterUser);
     }
+
 
     private static async Task<IResult> RegisterUser(RegisterUserRequest request,
                                                     IValidator<RegisterUserRequest> validator,
@@ -23,18 +23,8 @@ public static class RegisterUserEndpoint
             return Results.ValidationProblem(validationResult.ToDictionary());
         }
 
-        try
-        {
-            int userId = await handler.Handle(request, cancellationToken);
+        int userId = await handler.Handle(request, cancellationToken);
 
-            return Results.Created($"/api/users/{userId}", new { id = userId });
-        }
-        catch (UserAlreadyExistsException)
-        {
-            return Results.Conflict(new
-            {
-                error = "A user with this email already exists."
-            });
-        }
+        return Results.Created($"/api/users/{userId}", new { id = userId });
     }
 }

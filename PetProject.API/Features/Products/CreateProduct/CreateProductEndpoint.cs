@@ -2,7 +2,6 @@
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
-using PetProject.API.Domain.Exceptions;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.CreateProduct;
@@ -34,15 +33,8 @@ public static class CreateProductEndpoint
             return Results.ValidationProblem(validationResult.ToDictionary());
         }
 
-        try
-        {
-            int productId = await handler.Handle(request, userId, cancellationToken);
+        int productId = await handler.Handle(request, userId, cancellationToken);
 
-            return Results.Created($"/api/products/{productId}", new { id = productId });
-        }
-        catch (SellerProfileNotFoundException)
-        {
-            return Results.Forbid();
-        }
+        return Results.Created($"/api/products/{productId}", new { id = productId });
     }
 }

@@ -1,7 +1,7 @@
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
+using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Categories.CreateCategory;
 
@@ -28,29 +28,9 @@ public static class CreateCategoryEndpoint
 
             return Results.Created($"/api/categories/{categoryId}", new { id = categoryId });
         }
-        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
-            return Results.Conflict(new
-            {
-                message = "Category with the same name already exists."
-            });
+            throw new CategoryAlreadyExistsException();
         }
-    }
-
-
-    // TODO: Extract own exception handler
-    private static bool IsUniqueViolation(DbUpdateException exception)
-    {
-        for (Exception? current = exception; current is not null; current = current.InnerException)
-        {
-            if (current is PostgresException
-                {
-                    SqlState: PostgresErrorCodes.UniqueViolation,
-                    ConstraintName: "IX_Categories_Name"
-                })
-                return true;
-        }
-
-        return false;
     }
 }

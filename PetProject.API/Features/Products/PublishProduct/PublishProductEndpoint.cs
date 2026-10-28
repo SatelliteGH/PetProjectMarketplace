@@ -1,5 +1,4 @@
 ﻿using System.Security.Claims;
-using PetProject.API.Domain.Exceptions;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.PublishProduct;
@@ -24,18 +23,7 @@ public static class PublishProductEndpoint
             return Results.Unauthorized();
 
 
-        try
-        {
-            await handler.Handle(id, userId, cancellationToken);
-        }
-        catch (ProductNotFoundException)
-        {
-            return Results.NotFound();
-        }
-        catch (ProductOwnershipException)
-        {
-            return Results.Forbid();
-        }
+        await handler.Handle(id, userId, cancellationToken);
 
         return Results.Ok(new { publishedID = id });
     }
