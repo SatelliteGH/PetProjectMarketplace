@@ -19,8 +19,5 @@ public sealed class CreateProductRequestValidator : AbstractValidator<CreateProd
 
         RuleFor(request => request.CategoryId)
            .GreaterThan(0);
-
-        RuleFor(request => request.SellerProfileId)
-           .GreaterThan(0);
     }
 }

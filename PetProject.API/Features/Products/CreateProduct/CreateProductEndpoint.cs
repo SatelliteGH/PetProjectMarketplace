@@ -1,4 +1,5 @@
-﻿using FluentValidation;
+﻿using System.Security.Claims;
+using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using PetProject.API.Infrastructure.Authorization;
@@ -15,10 +16,16 @@ public static class CreateProductEndpoint
 
 
     private static async Task<IResult> CreateProduct([FromBody] CreateProductRequest request,
+                                                     ClaimsPrincipal user,
                                                      IValidator<CreateProductRequest> validator,
                                                      CreateProductHandler handler,
                                                      CancellationToken cancellationToken)
     {
+        string? userIdValue = user.FindFirstValue(ClaimTypes.NameIdentifier);
+
+        if (!int.TryParse(userIdValue, out int userId))
+            return Results.Unauthorized();
+
         ValidationResult validationResult = await validator.ValidateAsync(request, cancellationToken);
 
         if (!validationResult.IsValid)
@@ -26,8 +33,15 @@ public static class CreateProductEndpoint
             return Results.ValidationProblem(validationResult.ToDictionary());
         }
 
-        int productId = await handler.Handle(request, cancellationToken);
+        try
+        {
+            int productId = await handler.Handle(request, userId, cancellationToken);
 
-        return Results.Created($"/api/products/{productId}", new { id = productId });
+            return Results.Created($"/api/products/{productId}", new { id = productId });
+        }
+        catch (SellerProfileNotFoundException)
+        {
+            return Results.Forbid();
+        }
     }
 }

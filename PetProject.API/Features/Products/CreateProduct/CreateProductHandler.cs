@@ -6,15 +6,22 @@ namespace PetProject.API.Features.Products.CreateProduct;
 
 public sealed class CreateProductHandler(AppDbContext dbContext)
 {
-    public async Task<int> Handle(CreateProductRequest request, CancellationToken cancellationToken = default)
+    public async Task<int> Handle(CreateProductRequest request,
+                                  int userId,
+                                  CancellationToken cancellationToken = default)
     {
-        bool categoryExists = await dbContext.Categories.AnyAsync(category => category.Id == request.CategoryId,
-                                                                  cancellationToken);
+        int? sellerProfileId = await dbContext.SellerProfiles
+                                              .Where(profile => profile.UserId == userId)
+                                              .Select(profile => (int?)profile.UserId)
+                                              .SingleOrDefaultAsync(cancellationToken);
+
+        if (sellerProfileId is null)
+            throw new SellerProfileNotFoundException();
+
+        bool categoryExists = await dbContext.Categories.AnyAsync(category => category.Id == request.CategoryId, cancellationToken);
 
         if (!categoryExists)
-        {
-            throw new InvalidOperationException($"Category with ID {request.CategoryId} was not found.");
-        }
+            throw new InvalidOperationException("Category not found.");
 
         Product product = new()
         {
@@ -22,14 +29,15 @@ public sealed class CreateProductHandler(AppDbContext dbContext)
             Description = request.Description,
             Price = request.Price,
             CategoryId = request.CategoryId,
-            SellerProfileId = request.SellerProfileId,
+            SellerProfileId = sellerProfileId.Value,
             IsPublished = false
         };
 
         dbContext.Products.Add(product);
-
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return product.Id;
     }
 }
+
+public class SellerProfileNotFoundException : Exception;
