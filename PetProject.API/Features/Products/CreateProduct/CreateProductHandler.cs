@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Products;
 using PetProject.API.Infrastructure.Persistence;
 
@@ -39,5 +40,3 @@ public sealed class CreateProductHandler(AppDbContext dbContext)
         return product.Id;
     }
 }
-
-public class SellerProfileNotFoundException : Exception;

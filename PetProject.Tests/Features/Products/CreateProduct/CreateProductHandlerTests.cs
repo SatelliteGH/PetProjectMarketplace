@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Products.CreateProduct;

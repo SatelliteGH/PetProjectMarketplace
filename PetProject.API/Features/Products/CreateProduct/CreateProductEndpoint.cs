@@ -2,6 +2,7 @@
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.CreateProduct;

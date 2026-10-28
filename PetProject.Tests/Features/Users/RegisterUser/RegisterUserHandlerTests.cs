@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Users.RegisterUser;
 using PetProject.API.Infrastructure.Persistence;

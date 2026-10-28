@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Users;
 using PetProject.API.Infrastructure.Persistence;
 
@@ -58,10 +59,3 @@ public sealed class RegisterUserHandler(AppDbContext dbContext,
         return user.Id;
     }
 }
-
-public sealed class UserAlreadyExistsException : Exception;
-
-public sealed class RegistrationRoleNotAllowedException : Exception;
-
-public sealed class RegistrationRoleNotFoundException(string roleName)
-    : Exception($"Registration role '{roleName}' was not found.");

@@ -1,5 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
+using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Users.RegisterUser;
 
