@@ -8,7 +8,8 @@ public static class CreateProductEndpoint
 {
     public static void MapCreateProductEndpoint(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/products", CreateProduct);
+        app.MapPost("/api/products", CreateProduct)
+           .RequireAuthorization();
     }
 
 
