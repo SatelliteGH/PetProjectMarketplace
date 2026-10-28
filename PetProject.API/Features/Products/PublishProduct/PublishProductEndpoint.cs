@@ -6,7 +6,7 @@ namespace PetProject.API.Features.Products.PublishProduct;
 
 public static class PublishProductEndpoint
 {
-    public static void MapEndpointEndpoint(this IEndpointRouteBuilder app)
+    public static void MapPublishProductEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("api/products/{id:int}/publish", PublishProduct)
            .RequireAuthorization(PermissionCodes.ProductsEditOwn);

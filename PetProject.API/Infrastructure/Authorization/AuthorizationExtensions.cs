@@ -1,9 +1,13 @@
-﻿namespace PetProject.API.Infrastructure.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
+
+namespace PetProject.API.Infrastructure.Authorization;
 
 public static class AuthorizationExtensions
 {
-    public static IServiceCollection AddAuthorizationWithPolicies(this IServiceCollection services)
+    public static IServiceCollection App_AddAuthorizationWithPolicies(this IServiceCollection services)
     {
+        services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
         services.AddAuthorizationBuilder()
                 .AddPolicy(PermissionCodes.ProductsCreate, policy =>
                  {

@@ -1,0 +1,68 @@
+using System.Security.Claims;
+using PetProject.API.Features.Categories.CreateCategory;
+using PetProject.API.Features.Categories.GetCategories;
+using PetProject.API.Features.Products.CreateProduct;
+using PetProject.API.Features.Products.GetProducts;
+using PetProject.API.Features.Products.PublishProduct;
+using PetProject.API.Features.Products.UpdateProduct;
+using PetProject.API.Features.Users.LoginUser;
+using PetProject.API.Features.Users.RegisterUser;
+using PetProject.API.Infrastructure.Persistence;
+
+namespace PetProject.API.Bootstrap;
+
+public static class WebApplicationExtensions
+{
+    public static WebApplication App_MapApplicationEndpoints(this WebApplication app)
+    {
+        // products
+        app.MapGetProductsEndpoint();
+        app.MapCreateProductEndpoint();
+        app.MapUpdateProductEndpoint();
+        app.MapPublishProductEndpoint();
+
+        // categories
+        app.MapCreateCategoryEndpoint();
+        app.MapGetCategoriesEndpoint();
+
+        // users
+        app.MapRegisterUserEndpoint();
+        app.MapLoginUserEndpoint();
+
+        // test
+        app.MapGet("/api/users/me", (ClaimsPrincipal user) =>
+            {
+                string? userId = user.FindFirstValue(ClaimTypes.NameIdentifier);
+                return Results.Ok(new { UserId = userId });
+            })
+           .RequireAuthorization();
+
+        app.MapGet("/db-check", async (AppDbContext db) =>
+        {
+            bool canConnect = await db.Database.CanConnectAsync();
+
+            return Results.Ok(new
+            {
+                DatabaseConnected = canConnect
+            });
+        });
+
+        return app;
+    }
+
+
+    public static WebApplication App_DevelopmentOptions(this WebApplication app)
+    {
+        if (app.Environment.IsDevelopment())
+        {
+            app.MapOpenApi();
+            app.UseSwaggerUI(options =>
+            {
+                options.SwaggerEndpoint("/openapi/v1.json", "PetProject API");
+                options.ConfigObject.PersistAuthorization = true;
+            });
+        }
+
+        return app;
+    }
+}

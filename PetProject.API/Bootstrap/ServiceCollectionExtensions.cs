@@ -1,0 +1,42 @@
+using FluentValidation;
+using Microsoft.AspNetCore.Identity;
+using PetProject.API.Domain.Users;
+using PetProject.API.Features.Categories.CreateCategory;
+using PetProject.API.Features.Categories.GetCategories;
+using PetProject.API.Features.Products.CreateProduct;
+using PetProject.API.Features.Products.GetProducts;
+using PetProject.API.Features.Products.PublishProduct;
+using PetProject.API.Features.Products.UpdateProduct;
+using PetProject.API.Features.Users.LoginUser;
+using PetProject.API.Features.Users.RegisterUser;
+
+namespace PetProject.API.Bootstrap;
+
+public static class ServiceCollectionExtensions
+{
+    public static IServiceCollection App_AddApplicationServices(this IServiceCollection services)
+    {
+        // validation
+        services.AddValidatorsFromAssemblyContaining<CreateProductRequestValidator>();
+
+
+        // handlers
+        // products
+        services.AddScoped<GetProductsHandler>();
+        services.AddScoped<CreateProductHandler>();
+        services.AddScoped<UpdateProductHandler>();
+        services.AddScoped<PublishProductHandler>();
+        // categories
+        services.AddScoped<GetCategoriesHandler>();
+        services.AddScoped<CreateCategoryHandler>();
+        // users
+        services.AddScoped<RegisterUserHandler>();
+        services.AddScoped<LoginUserHandler>();
+
+
+        // password hashing
+        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+        return services;
+    }
+}

@@ -7,7 +7,7 @@ namespace PetProject.API.Infrastructure.Authentication;
 
 public static class AuthenticationExtensions
 {
-    public static IServiceCollection AddJwtAuthentication(this IServiceCollection services,
+    public static IServiceCollection App_AddJwtAuthentication(this IServiceCollection services,
                                                           IConfiguration configuration)
     {
         services.AddOptions<JwtOptions>()
