@@ -47,9 +47,6 @@ public static class AuthenticationExtensions
                          ClockSkew = TimeSpan.FromSeconds(30)
                      };
                  });
-
-        services.AddAuthorization();
-
         return services;
     }
 }
