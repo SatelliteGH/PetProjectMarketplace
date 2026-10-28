@@ -103,7 +103,12 @@ app.MapLoginUserEndpoint();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.UseSwaggerUI(options => { options.SwaggerEndpoint("/openapi/v1.json", "PetProject API"); });
+    app.UseSwaggerUI(options =>
+    {
+        options.SwaggerEndpoint("/openapi/v1.json", "PetProject API");
+        options.ConfigObject.PersistAuthorization = true;
+    });
+
 }
 
 app.UseHttpsRedirection();
