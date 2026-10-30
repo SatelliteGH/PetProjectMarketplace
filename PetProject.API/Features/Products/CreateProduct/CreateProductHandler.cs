@@ -22,7 +22,7 @@ public sealed class CreateProductHandler(AppDbContext dbContext)
         bool categoryExists = await dbContext.Categories.AnyAsync(category => category.Id == request.CategoryId, cancellationToken);
 
         if (!categoryExists)
-            throw new CategoryNotFoundException();
+            throw new CategoryNotFoundException(request.CategoryId);
 
         Product product = new()
         {

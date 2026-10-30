@@ -12,15 +12,24 @@ public sealed class RegistrationRoleNotAllowedException : Exception;
 public sealed class RegistrationRoleNotFoundException(string roleName)
     : Exception($"Registration role '{roleName}' was not found.");
 
-public class CategoryNotFoundException : Exception;
+public class CategoryNotFoundException(int categoryId) : Exception
+{
+    public int CategoryId { get; } = categoryId;
+}
 
-public sealed class CategoryAlreadyExistsException : Exception;
+public sealed class CategoryAlreadyExistsException(string categoryName) : Exception
+{
+    public string CategoryName { get; } = categoryName;
+}
 
 public sealed class ProductNotFoundException : Exception;
 
 public sealed class ProductOwnershipException : Exception;
 
-public sealed class InvalidCredentialsException : Exception;
+public sealed class InvalidCredentialsException(string email) : Exception
+{
+    public string Email { get; } = email;
+}
 
 public static class ExceptionExtensions
 {

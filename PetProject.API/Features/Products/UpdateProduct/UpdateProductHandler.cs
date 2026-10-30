@@ -43,7 +43,7 @@ public sealed class UpdateProductHandler(AppDbContext dbContext)
                                                                       cancellationToken);
 
             if (!categoryExists)
-                throw new CategoryNotFoundException();
+                throw new CategoryNotFoundException(request.CategoryId.Value);
 
             product.CategoryId = request.CategoryId.Value;
         }

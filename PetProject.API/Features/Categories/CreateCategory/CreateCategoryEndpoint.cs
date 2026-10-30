@@ -30,7 +30,7 @@ public static class CreateCategoryEndpoint
         }
         catch (DbUpdateException exception) when (exception.IsUniqueViolation())
         {
-            throw new CategoryAlreadyExistsException();
+            throw new CategoryAlreadyExistsException(request.Name);
         }
     }
 }

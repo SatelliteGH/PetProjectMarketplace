@@ -10,21 +10,7 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
     {
         (int StatusCode, string Title, string? Detail) error = ParseException(exception);
 
-        if (error.StatusCode >= StatusCodes.Status500InternalServerError)
-        {
-            logger.LogError(exception,
-                            "Unhandled exception while processing {Method} {Path}",
-                            httpContext.Request.Method,
-                            httpContext.Request.Path);
-        }
-        else
-        {
-            logger.LogWarning("Request {Method} {Path} failed with {StatusCode}: {Error}",
-                              httpContext.Request.Method,
-                              httpContext.Request.Path,
-                              error.StatusCode,
-                              exception.Message);
-        }
+        LogException(httpContext, exception, error.StatusCode);
 
         httpContext.Response.StatusCode = error.StatusCode;
 
@@ -86,5 +72,29 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                   "Internal server error",
                   null)
         };
+    }
+
+
+    private void LogException(HttpContext httpContext, Exception exception, int statusCode)
+    {
+        switch (exception)
+        {
+            case CategoryNotFoundException categoryException:
+                logger.LogInformation("Category {CategoryId} was not found", categoryException.CategoryId);
+                break;
+
+
+            case InvalidCredentialsException invalidCredentialsException:
+                logger.LogInformation("Failed login attempt for {Email}", invalidCredentialsException.Email);
+                break;
+
+            default:
+                if (statusCode >= StatusCodes.Status500InternalServerError)
+                {
+                    logger.LogError(exception, "Unhandled exception while processing {Method} {Path}", httpContext.Request.Method, httpContext.Request.Path);
+                }
+
+                break;
+        }
     }
 }

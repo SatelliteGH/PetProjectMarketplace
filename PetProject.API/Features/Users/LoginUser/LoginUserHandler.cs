@@ -19,12 +19,12 @@ public sealed class LoginUserHandler(AppDbContext dbContext,
         User? user = await dbContext.Users.SingleOrDefaultAsync(user => user.Email == email, cancellationToken);
 
         if (user is null)
-            throw new InvalidCredentialsException();
+            throw new InvalidCredentialsException(email);
 
         PasswordVerificationResult result = passwordHasher.VerifyHashedPassword(user, user.PasswordHash, request.Password);
 
         if (result is PasswordVerificationResult.Failed)
-            throw new InvalidCredentialsException();
+            throw new InvalidCredentialsException(email);
 
         string accessToken = jwtTokenService.CreateToken(user.Id);
 
