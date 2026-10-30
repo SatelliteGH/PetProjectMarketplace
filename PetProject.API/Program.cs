@@ -28,6 +28,8 @@ WebApplication app = builder.Build();
 
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
+app.UseHttpsRedirection();
+
 app.UseAuthentication();
 app.UseMiddleware<UserLoggingContextMiddleware>();
 app.UseAuthorization();
@@ -35,6 +37,5 @@ app.UseAuthorization();
 app.App_MapApplicationEndpoints(); // own
 app.App_DevelopmentOptions();      // own
 
-app.UseHttpsRedirection();
 
 app.Run();
