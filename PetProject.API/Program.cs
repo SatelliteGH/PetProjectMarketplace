@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using PetProject.API.Bootstrap;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Authorization;
+using PetProject.API.Infrastructure.Logging;
 using PetProject.API.Infrastructure.Persistence;
 using Serilog;
 
@@ -28,6 +29,7 @@ WebApplication app = builder.Build();
 app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseAuthentication();
+app.UseMiddleware<UserLoggingContextMiddleware>();
 app.UseAuthorization();
 
 app.App_MapApplicationEndpoints(); // own
