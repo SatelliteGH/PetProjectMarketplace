@@ -27,6 +27,11 @@ public sealed class GetProductsHandler(AppDbContext dbContext)
             query = query.Where(product => product.Price <= request.MaxPrice.Value);
         }
 
+        if (request.SellerProfileId.HasValue)
+        {
+            query = query.Where(product => product.SellerProfileId == request.SellerProfileId.Value);
+        }
+
         return await query
                     .Select(product => new ProductResponse(product.Id,
                                                            product.Name,

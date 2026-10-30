@@ -18,6 +18,10 @@ public sealed class GetProductsRequestValidator : AbstractValidator<GetProductsR
            .GreaterThanOrEqualTo(0)
            .When(request => request.MaxPrice.HasValue);
 
+        RuleFor(request => request.SellerProfileId)
+           .GreaterThan(0)
+           .When(request => request.SellerProfileId.HasValue);
+
         RuleFor(request => request)
            .Must(request =>
                      !request.MinPrice.HasValue ||

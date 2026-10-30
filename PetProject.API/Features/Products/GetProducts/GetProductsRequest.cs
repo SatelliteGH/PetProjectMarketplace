@@ -2,4 +2,5 @@
 
 public sealed record GetProductsRequest(int? CategoryId,
                                         decimal? MinPrice,
-                                        decimal? MaxPrice);
+                                        decimal? MaxPrice,
+                                        int? SellerProfileId);
