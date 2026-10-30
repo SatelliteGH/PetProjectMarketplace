@@ -4,6 +4,7 @@ using PetProject.API.Bootstrap;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Authorization;
 using PetProject.API.Infrastructure.Persistence;
+using Serilog;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
 
@@ -15,6 +16,7 @@ builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddProblemDetails();
 
+builder.App_AddSerilog(); // own
 builder.Services.App_AddJwtAuthentication(builder.Configuration); // own
 builder.Services.App_AddAuthorizationWithPolicies();              // own
 
@@ -23,6 +25,7 @@ builder.Services.App_AddOpenApiConfiguration(); // own
 
 WebApplication app = builder.Build();
 
+app.UseSerilogRequestLogging();
 app.UseExceptionHandler();
 app.UseAuthentication();
 app.UseAuthorization();

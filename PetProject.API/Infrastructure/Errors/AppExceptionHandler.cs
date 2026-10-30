@@ -10,12 +10,20 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
     {
         (int StatusCode, string Title, string? Detail) error = ParseException(exception);
 
-        if (error.StatusCode == StatusCodes.Status500InternalServerError)
+        if (error.StatusCode >= StatusCodes.Status500InternalServerError)
         {
             logger.LogError(exception,
                             "Unhandled exception while processing {Method} {Path}",
                             httpContext.Request.Method,
                             httpContext.Request.Path);
+        }
+        else
+        {
+            logger.LogWarning("Request {Method} {Path} failed with {StatusCode}: {Error}",
+                              httpContext.Request.Method,
+                              httpContext.Request.Path,
+                              error.StatusCode,
+                              exception.Message);
         }
 
         httpContext.Response.StatusCode = error.StatusCode;
