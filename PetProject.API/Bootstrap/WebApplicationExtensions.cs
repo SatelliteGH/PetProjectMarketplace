@@ -5,6 +5,7 @@ using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
 using PetProject.API.Features.Products.PublishProduct;
 using PetProject.API.Features.Products.UpdateProduct;
+using PetProject.API.Features.Users;
 using PetProject.API.Features.Users.LoginUser;
 using PetProject.API.Features.Users.RegisterUser;
 using PetProject.API.Infrastructure.Persistence;
@@ -55,12 +56,17 @@ public static class WebApplicationExtensions
     {
         if (app.Environment.IsDevelopment())
         {
+            app.UseStaticFiles();
             app.MapOpenApi();
             app.UseSwaggerUI(options =>
             {
                 options.SwaggerEndpoint("/openapi/v1.json", "PetProject API");
                 options.ConfigObject.PersistAuthorization = true;
+
+                options.InjectJavascript("/swagger-ui/custom.js");
             });
+
+            app.App_MapDevelopmentAuth();
         }
 
         return app;
