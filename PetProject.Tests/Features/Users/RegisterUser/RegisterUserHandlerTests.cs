@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Users.RegisterUser;
@@ -13,7 +15,7 @@ public sealed class RegisterUserHandlerTests
     private AppDbContext _dbContext = null!;
     private PasswordHasher<User> _passwordHasher = null!;
     private RegisterUserHandler _handler = null!;
-
+    private readonly ILogger<RegisterUserHandler> _logger = Substitute.For<ILogger<RegisterUserHandler>>();
 
     [SetUp]
     public void SetUp()
@@ -24,7 +26,7 @@ public sealed class RegisterUserHandlerTests
 
         _dbContext = new AppDbContext(options);
         _passwordHasher = new PasswordHasher<User>();
-        _handler = new RegisterUserHandler(_dbContext, _passwordHasher);
+        _handler = new RegisterUserHandler(_dbContext, _passwordHasher, _logger);
 
         _dbContext.Roles.AddRange(new Role { Name = "Buyer" },
                                   new Role { Name = "Seller" },

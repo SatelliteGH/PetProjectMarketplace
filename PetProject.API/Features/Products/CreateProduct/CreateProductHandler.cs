@@ -5,7 +5,7 @@ using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Products.CreateProduct;
 
-public sealed class CreateProductHandler(AppDbContext dbContext)
+public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger<CreateProductHandler> logger)
 {
     public async Task<int> Handle(CreateProductRequest request,
                                   int userId,
@@ -37,6 +37,11 @@ public sealed class CreateProductHandler(AppDbContext dbContext)
         dbContext.Products.Add(product);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        LogProductCreatedSuccessfully(product.Id);
         return product.Id;
     }
+
+
+    [LoggerMessage(LogLevel.Information, "Product {ProductId} was successfully created.")]
+    partial void LogProductCreatedSuccessfully(int productId);
 }

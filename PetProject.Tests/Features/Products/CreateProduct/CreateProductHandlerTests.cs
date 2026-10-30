@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
@@ -13,23 +15,27 @@ public sealed class CreateProductHandlerTests
     private AppDbContext _dbContext = null!;
     private CreateProductHandler _handler = null!;
     private const int UserId = 1;
+    private readonly ILogger<CreateProductHandler> _logger = Substitute.For<ILogger<CreateProductHandler>>();
+
 
     [SetUp]
     public void SetUp()
     {
         DbContextOptions<AppDbContext> options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .Options;
+                                                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                                                .Options;
 
         _dbContext = new AppDbContext(options);
-        _handler = new CreateProductHandler(_dbContext);
+        _handler = new CreateProductHandler(_dbContext, _logger);
     }
+
 
     [TearDown]
     public void TearDown()
     {
         _dbContext.Dispose();
     }
+
 
     [Test]
     public async Task Handle_WhenRequestIsValid_SavesProductAndReturnsId()
@@ -65,6 +71,7 @@ public sealed class CreateProductHandlerTests
         });
     }
 
+
     [Test]
     public async Task Handle_WhenSellerProfileDoesNotExist_ThrowsSellerProfileNotFoundException()
     {
@@ -86,6 +93,7 @@ public sealed class CreateProductHandlerTests
         Assert.That(exception, Is.Not.Null);
     }
 
+
     [Test]
     public async Task Handle_WhenCategoryDoesNotExist_ThrowsInvalidOperationException()
     {
@@ -102,6 +110,7 @@ public sealed class CreateProductHandlerTests
         Assert.That(exception, Is.Not.Null);
         Assert.That(exception!.Message, Does.Contain("Category"));
     }
+
 
     [Test]
     public async Task Handle_WhenCategoryDoesNotExist_DoesNotSaveProduct()
@@ -120,6 +129,7 @@ public sealed class CreateProductHandlerTests
 
         Assert.That(productCount, Is.Zero);
     }
+
 
     private static CreateProductRequest CreateValidRequest(int categoryId)
     {

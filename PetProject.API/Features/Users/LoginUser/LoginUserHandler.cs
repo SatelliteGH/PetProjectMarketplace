@@ -7,9 +7,10 @@ using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Users.LoginUser;
 
-public sealed class LoginUserHandler(AppDbContext dbContext,
-                                     IPasswordHasher<User> passwordHasher,
-                                     IJwtTokenService jwtTokenService)
+public sealed partial class LoginUserHandler(AppDbContext dbContext,
+                                             IPasswordHasher<User> passwordHasher,
+                                             IJwtTokenService jwtTokenService,
+                                             ILogger<LoginUserHandler> logger)
 {
     public async Task<LoginUserResponse> Handle(LoginUserRequest request,
                                                 CancellationToken cancellationToken = default)
@@ -28,6 +29,11 @@ public sealed class LoginUserHandler(AppDbContext dbContext,
 
         string accessToken = jwtTokenService.CreateToken(user.Id);
 
+        LogUserLoggedInSuccessfully(user.Id);
         return new LoginUserResponse(accessToken);
     }
+
+
+    [LoggerMessage(LogLevel.Information, "User '{UserId}' successfully logged in.")]
+    partial void LogUserLoggedInSuccessfully(int userId);
 }

@@ -4,7 +4,7 @@ using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Products.PublishProduct;
 
-public class PublishProductHandler(AppDbContext dbContext)
+public partial class PublishProductHandler(AppDbContext dbContext, ILogger<PublishProductHandler> logger)
 {
     public async Task Handle(int productId, int userIdValue, CancellationToken cancellationToken)
     {
@@ -25,5 +25,11 @@ public class PublishProductHandler(AppDbContext dbContext)
 
         result.Product.IsPublished = true;
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        LogProductPublishedSuccessfully(result.Product.Id);
     }
+
+
+    [LoggerMessage(LogLevel.Information, "Product {ProductId} was successfully published.")]
+    partial void LogProductPublishedSuccessfully(int productId);
 }

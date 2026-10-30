@@ -6,8 +6,9 @@ using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Users.RegisterUser;
 
-public sealed class RegisterUserHandler(AppDbContext dbContext,
-                                        IPasswordHasher<User> passwordHasher)
+public sealed partial class RegisterUserHandler(AppDbContext dbContext,
+                                                IPasswordHasher<User> passwordHasher,
+                                                ILogger<RegisterUserHandler> logger)
 {
     public async Task<int> Handle(RegisterUserRequest request,
                                   CancellationToken cancellationToken = default)
@@ -56,6 +57,11 @@ public sealed class RegisterUserHandler(AppDbContext dbContext,
         dbContext.Users.Add(user);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        LogUserRegisteredSuccessfully(user.Id);
         return user.Id;
     }
+
+
+    [LoggerMessage(LogLevel.Information, "User '{UserId}' successfully registered.")]
+    partial void LogUserRegisteredSuccessfully(int userId);
 }

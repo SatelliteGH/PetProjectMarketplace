@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using PetProject.API.Domain.Products;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Infrastructure.Persistence;
@@ -10,7 +12,7 @@ public sealed class CreateCategoryHandlerTests
 {
     private AppDbContext _dbContext = null!;
     private CreateCategoryHandler _handler = null!;
-
+    private readonly ILogger<CreateCategoryHandler> _logger = Substitute.For<ILogger<CreateCategoryHandler>>();
 
     [SetUp]
     public void SetUp()
@@ -20,7 +22,7 @@ public sealed class CreateCategoryHandlerTests
                                                 .Options;
 
         _dbContext = new AppDbContext(options);
-        _handler = new CreateCategoryHandler(_dbContext);
+        _handler = new CreateCategoryHandler(_dbContext, _logger);
     }
 
 

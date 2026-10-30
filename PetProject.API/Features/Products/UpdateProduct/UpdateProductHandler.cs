@@ -4,7 +4,7 @@ using PetProject.API.Domain.Products;
 using PetProject.API.Features.Products.UpdateProduct;
 using PetProject.API.Infrastructure.Persistence;
 
-public sealed class UpdateProductHandler(AppDbContext dbContext)
+public sealed partial class UpdateProductHandler(AppDbContext dbContext, ILogger<UpdateProductHandler> logger)
 {
     public async Task Handle(int productId,
                              int userId,
@@ -48,6 +48,13 @@ public sealed class UpdateProductHandler(AppDbContext dbContext)
             product.CategoryId = request.CategoryId.Value;
         }
 
+
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        LogProductUpdatedSuccessfully(userId, productId);
     }
+
+
+    [LoggerMessage(LogLevel.Information, "User '{UserId}' successfully updated product '{ProductId}'.")]
+    partial void LogProductUpdatedSuccessfully(int userId, int productId);
 }
