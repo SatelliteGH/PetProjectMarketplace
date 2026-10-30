@@ -59,7 +59,7 @@ public sealed class GetProductsHandlerTests
         await _dbContext.SaveChangesAsync();
 
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest(null, null, null));
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest());
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
@@ -77,7 +77,7 @@ public sealed class GetProductsHandlerTests
     public async Task Handle_WhenNoProductsExist_ReturnsEmptyList()
     {
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest(null, null, null));
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest());
 
         // Assert
         Assert.That(result, Is.Empty);
@@ -123,7 +123,7 @@ public sealed class GetProductsHandlerTests
         await _dbContext.SaveChangesAsync();
 
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest(null, null, null));
+        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest());
 
         // Assert
         Assert.That(result, Has.Count.EqualTo(1));
