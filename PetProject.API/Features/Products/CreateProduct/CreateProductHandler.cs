@@ -1,7 +1,9 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Products;
 using PetProject.API.Infrastructure.Persistence;
+using PetProject.API.Observability;
 
 namespace PetProject.API.Features.Products.CreateProduct;
 
@@ -11,10 +13,15 @@ public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger
                                   int userId,
                                   CancellationToken cancellationToken = default)
     {
+        using Activity? activity = Telemetry.ActivitySource.StartActivity(nameof(CreateProductHandler));
+        TelemetryCallbackHandlerStarted(request, userId, activity);
+
+
         int? sellerProfileId = await dbContext.SellerProfiles
                                               .Where(profile => profile.UserId == userId)
                                               .Select(profile => (int?)profile.UserId)
                                               .SingleOrDefaultAsync(cancellationToken);
+
 
         if (sellerProfileId is null)
             throw new SellerProfileNotFoundException();
@@ -23,6 +30,7 @@ public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger
 
         if (!categoryExists)
             throw new CategoryNotFoundException(request.CategoryId);
+
 
         Product product = new()
         {
@@ -37,8 +45,26 @@ public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger
         dbContext.Products.Add(product);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        TelemetryCallbackProductCreated(activity, product);
+
         LogProductCreatedSuccessfully(product.Id);
         return product.Id;
+    }
+
+
+    private static void TelemetryCallbackHandlerStarted(CreateProductRequest request, int userId, Activity? activity)
+    {
+        activity?.SetTag("user.id", userId);
+        activity?.SetTag("product.category_id", request.CategoryId);
+    }
+
+
+    private static void TelemetryCallbackProductCreated(Activity? activity, Product product)
+    {
+        activity?.AddEvent(new ActivityEvent("ProductCreated", tags: new ActivityTagsCollection
+        {
+            { "product.id", product.Id }
+        }));
     }
 
 
