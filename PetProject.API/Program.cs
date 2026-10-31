@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using PetProject.API.Bootstrap;
 using PetProject.API.Infrastructure.Authentication;
@@ -19,12 +20,14 @@ builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-builder.Services.AddOpenTelemetry().WithTracing(tracing => tracing
-                                                          .AddAspNetCoreInstrumentation()
-                                                          .AddHttpClientInstrumentation()
-                                                          .AddEntityFrameworkCoreInstrumentation()
-                                                          .AddSource(Telemetry.SourceName)
-                                                          .AddConsoleExporter());
+builder.Services.AddOpenTelemetry()
+       .ConfigureResource(resource => resource.AddService(serviceName: "PetProject.API",
+                                                          serviceVersion: "1.0.0"))
+       .WithTracing(tracing => tracing.AddAspNetCoreInstrumentation()
+                                      .AddHttpClientInstrumentation()
+                                      .AddEntityFrameworkCoreInstrumentation()
+                                      .AddSource(Telemetry.SourceName)
+                                      .AddConsoleExporter());
 
 builder.App_AddSerilog();                                         // own
 builder.Services.App_AddJwtAuthentication(builder.Configuration); // own
