@@ -7,6 +7,7 @@ using PetProject.API.Bootstrap;
 using PetProject.API.Features.Products.Observability;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Authorization;
+using PetProject.API.Infrastructure.Caching;
 using PetProject.API.Infrastructure.Logging;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.API.Observability;
@@ -22,6 +23,7 @@ builder.Services.AddStackExchangeRedisCache(options =>
     options.Configuration = "localhost:6379";
     options.InstanceName = "PetProject:";
 });
+builder.Services.AddSingleton<ICacheService, CacheService>();
 
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
