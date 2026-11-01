@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using System.Text.Json.Serialization;
+using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using PetProject.API.Bootstrap;
+using PetProject.API.Features.Products.Observability;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Authorization;
 using PetProject.API.Infrastructure.Logging;
@@ -27,7 +29,13 @@ builder.Services.AddOpenTelemetry()
                                       .AddHttpClientInstrumentation()
                                       .AddEntityFrameworkCoreInstrumentation()
                                       .AddSource(Telemetry.SourceName)
+                                      .AddConsoleExporter())
+       .WithMetrics(metrics => metrics.AddMeter(Telemetry.MeterName)
+                                      //.AddAspNetCoreInstrumentation()
+                                      //.AddHttpClientInstrumentation()
                                       .AddConsoleExporter());
+
+ActivityDurationMetrics.Initialize(ProductMetrics.DurationMetrics);
 
 builder.App_AddSerilog();                                         // own
 builder.Services.App_AddJwtAuthentication(builder.Configuration); // own

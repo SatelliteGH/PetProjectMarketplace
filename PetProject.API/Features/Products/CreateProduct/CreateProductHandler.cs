@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Products;
+using PetProject.API.Features.Products.Observability;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.API.Observability;
 
@@ -13,7 +14,7 @@ public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger
                                   int userId,
                                   CancellationToken cancellationToken = default)
     {
-        using Activity? activity = Telemetry.ActivitySource.StartActivity(nameof(CreateProductHandler));
+        using Activity? activity = Telemetry.ActivitySource.StartActivity(ProductMetrics.Create.ActivityName);
         TelemetryCallbackHandlerStarted(request, userId, activity);
 
 
@@ -45,6 +46,8 @@ public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger
         dbContext.Products.Add(product);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+
+
         TelemetryCallbackProductCreated(activity, product);
 
         LogProductCreatedSuccessfully(product.Id);
@@ -56,6 +59,8 @@ public sealed partial class CreateProductHandler(AppDbContext dbContext, ILogger
     {
         activity?.SetTag("user.id", userId);
         activity?.SetTag("product.category_id", request.CategoryId);
+
+        ProductMetrics.Create.Created.Add(1);
     }
 
 

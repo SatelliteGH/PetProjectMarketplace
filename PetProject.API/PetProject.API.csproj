@@ -33,6 +33,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Folder Include="Observability\Metrics\" />
       <Folder Include="wwwroot\" />
     </ItemGroup>
 
