@@ -95,7 +95,7 @@ public sealed class CreateProductHandlerTests
 
 
     [Test]
-    public async Task Handle_WhenCategoryDoesNotExist_ThrowsInvalidOperationException()
+    public async Task Handle_WhenCategoryDoesNotExist_ThrowsCategoryNotFoundException()
     {
         // Arrange
         _dbContext.SellerProfiles.Add(new SellerProfile { UserId = UserId });
@@ -104,7 +104,7 @@ public sealed class CreateProductHandlerTests
         CreateProductRequest request = CreateValidRequest(categoryId: 999);
 
         // Act
-        InvalidOperationException? exception = await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request, UserId));
+        CategoryNotFoundException? exception = await Assert.ThrowsAsync<CategoryNotFoundException>(() => _handler.Handle(request, UserId));
 
         // Assert
         Assert.That(exception, Is.Not.Null);
@@ -122,7 +122,7 @@ public sealed class CreateProductHandlerTests
         CreateProductRequest request = CreateValidRequest(categoryId: 999);
 
         // Act
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _handler.Handle(request, UserId));
+        await Assert.ThrowsAsync<CategoryNotFoundException>(() => _handler.Handle(request, UserId));
 
         // Assert
         int productCount = await _dbContext.Products.CountAsync();
