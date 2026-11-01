@@ -1,6 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using NSubstitute;
 using PetProject.API.Domain.Products;
+using PetProject.API.Features.Categories.Caching;
 using PetProject.API.Features.Categories.GetCategories;
+using PetProject.API.Infrastructure.Caching;
 using PetProject.API.Infrastructure.Persistence;
 
 [TestFixture]
@@ -8,7 +11,7 @@ public sealed class GetCategoriesHandlerTests
 {
     private AppDbContext _dbContext = null!;
     private GetCategoriesHandler _sut = null!;
-
+    private readonly ICacheService _cache = Substitute.For<ICacheService>();
     [SetUp]
     public void SetUp()
     {
@@ -16,8 +19,11 @@ public sealed class GetCategoriesHandlerTests
                                                 .UseInMemoryDatabase(Guid.NewGuid().ToString())
                                                 .Options;
 
+        _cache.TryGetAsync<IReadOnlyList<CategoryResponse>>(CategoriesCache.CacheKey, Arg.Any<CancellationToken>())
+            .Returns(Task.FromResult<IReadOnlyList<CategoryResponse>?>(null));
+
         _dbContext = new AppDbContext(options);
-        _sut = new GetCategoriesHandler(_dbContext);
+        _sut = new GetCategoriesHandler(_dbContext, _cache);
     }
 
     [TearDown]

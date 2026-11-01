@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using NSubstitute;
 using PetProject.API.Domain.Products;
 using PetProject.API.Features.Categories.CreateCategory;
+using PetProject.API.Infrastructure.Caching;
 using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.Tests.Features.Categories.CreateCategory;
@@ -13,6 +14,7 @@ public sealed class CreateCategoryHandlerTests
     private AppDbContext _dbContext = null!;
     private CreateCategoryHandler _handler = null!;
     private readonly ILogger<CreateCategoryHandler> _logger = Substitute.For<ILogger<CreateCategoryHandler>>();
+    private readonly ICacheService _cache = Substitute.For<ICacheService>();
 
     [SetUp]
     public void SetUp()
@@ -22,7 +24,7 @@ public sealed class CreateCategoryHandlerTests
                                                 .Options;
 
         _dbContext = new AppDbContext(options);
-        _handler = new CreateCategoryHandler(_dbContext, _logger);
+        _handler = new CreateCategoryHandler(_dbContext, _logger, _cache);
     }
 
 
