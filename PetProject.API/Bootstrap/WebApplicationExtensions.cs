@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Microsoft.Extensions.Caching.Distributed;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
@@ -46,6 +47,14 @@ public static class WebApplicationExtensions
             {
                 DatabaseConnected = canConnect
             });
+        });
+
+        app.MapGet("/redis-test", async (IDistributedCache cache) =>
+        {
+            await cache.SetStringAsync("test", "Hello Redis");
+            string? value = await cache.GetStringAsync("test");
+
+            return Results.Ok(value);
         });
 
         return app;

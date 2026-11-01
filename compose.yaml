@@ -33,7 +33,18 @@
     depends_on:
       - prometheus
     restart: unless-stopped
+
+  redis:
+    image: redis:8
+    container_name: pet-project-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   prometheus_data:
   grafana_data:
+  redis_data:
