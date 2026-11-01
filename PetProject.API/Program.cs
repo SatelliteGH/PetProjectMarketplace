@@ -31,9 +31,9 @@ builder.Services.AddOpenTelemetry()
                                       .AddSource(Telemetry.SourceName)
                                       .AddConsoleExporter())
        .WithMetrics(metrics => metrics.AddMeter(Telemetry.MeterName)
-                                      //.AddAspNetCoreInstrumentation()
-                                      //.AddHttpClientInstrumentation()
-                                      .AddConsoleExporter());
+                                       //.AddAspNetCoreInstrumentation()
+                                       //.AddHttpClientInstrumentation()
+                                      .AddPrometheusExporter());
 
 ActivityDurationMetrics.Initialize(ProductMetrics.DurationMetrics);
 
@@ -57,5 +57,7 @@ app.UseAuthorization();
 app.App_MapApplicationEndpoints(); // own
 app.App_DevelopmentOptions();      // own
 
+
+app.MapPrometheusScrapingEndpoint();
 
 app.Run();
