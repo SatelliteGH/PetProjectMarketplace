@@ -39,7 +39,7 @@ namespace PetProject.API.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Products.Product", b =>
@@ -84,7 +84,7 @@ namespace PetProject.API.Migrations
 
                     b.HasIndex("SellerProfileId");
 
-                    b.ToTable("Products", null, t =>
+                    b.ToTable("Products", t =>
                         {
                             t.HasCheckConstraint("CK_Products_Price_NonNegative", "\"Price\" >= 0");
                         });
@@ -113,7 +113,7 @@ namespace PetProject.API.Migrations
                     b.HasIndex("Code")
                         .IsUnique();
 
-                    b.ToTable("Permissions", (string)null);
+                    b.ToTable("Permissions");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Users.Role", b =>
@@ -134,7 +134,7 @@ namespace PetProject.API.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("Roles", (string)null);
+                    b.ToTable("Roles");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Users.RolePermission", b =>
@@ -149,7 +149,7 @@ namespace PetProject.API.Migrations
 
                     b.HasIndex("PermissionId");
 
-                    b.ToTable("RolePermissions", (string)null);
+                    b.ToTable("RolePermissions");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Users.SellerProfile", b =>
@@ -164,7 +164,7 @@ namespace PetProject.API.Migrations
 
                     b.HasKey("UserId");
 
-                    b.ToTable("SellerProfiles", (string)null);
+                    b.ToTable("SellerProfiles");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Users.User", b =>
@@ -195,7 +195,7 @@ namespace PetProject.API.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Products.Product", b =>

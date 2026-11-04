@@ -14,6 +14,8 @@ public class Product
 
     public bool IsPublished { get; set; }
 
+    public bool IsDeleted { get; set; }
+
     public int SellerProfileId { get; set; }
 
     public SellerProfile SellerProfile { get; set; } = null!;

@@ -19,6 +19,16 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             entity.Property(product => product.Price)
                   .HasPrecision(18, 2);
 
+            entity.Property(product => product.IsDeleted)
+                  .HasDefaultValue(false);
+
+            entity.Property(product => product.CategoryId)
+                  .ValueGeneratedNever();
+
+            entity.Property(product => product.SellerProfileId)
+                  .ValueGeneratedNever();
+
+
             entity.ToTable(table => table.HasCheckConstraint("CK_Products_Price_NonNegative",
                                                              "\"Price\" >= 0"));
 
