@@ -29,8 +29,11 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
                   .ValueGeneratedNever();
 
 
-            entity.ToTable(table => table.HasCheckConstraint("CK_Products_Price_NonNegative",
-                                                             "\"Price\" >= 0"));
+            entity.ToTable(table =>
+            {
+                  table.HasCheckConstraint("CK_Products_Price_NonNegative", "\"Price\" >= 0");
+                  table.HasCheckConstraint("CK_Products_Stock_NonNegative", "\"Stock\" >= 0");
+            });
 
             entity.HasOne(product => product.SellerProfile)
                   .WithMany(profile => profile.Products)

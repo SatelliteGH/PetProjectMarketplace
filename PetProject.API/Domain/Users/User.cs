@@ -1,4 +1,5 @@
 ﻿using PetProject.API.Domain.Carts;
+using PetProject.API.Domain.Orders;
 
 namespace PetProject.API.Domain.Users;
 
@@ -23,4 +24,6 @@ public class User
     public SellerProfile? SellerProfile { get; set; }
 
     public ICollection<Cart> Carts { get; set; } = new List<Cart>();
+
+    public ICollection<Order> Orders { get; set; } = new List<Order>();
 }

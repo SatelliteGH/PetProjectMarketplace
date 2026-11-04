@@ -1,4 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Carts;
+using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 
@@ -24,6 +26,11 @@ public class AppDbContext : DbContext
     public DbSet<Permission> Permissions => Set<Permission>();
 
     public DbSet<RolePermission> RolePermissions => Set<RolePermission>();
+
+    public DbSet<Cart> Carts => Set<Cart>();
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+    public DbSet<Order> Orders => Set<Order>();
+    public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

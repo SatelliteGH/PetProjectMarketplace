@@ -1,4 +1,5 @@
-﻿using PetProject.API.Domain.Users;
+﻿using PetProject.API.Domain.Orders;
+using PetProject.API.Domain.Users;
 
 namespace PetProject.API.Domain.Products;
 
@@ -12,6 +13,8 @@ public class Product
 
     public decimal Price { get; set; }
 
+    public int Stock { get; set; }
+
     public bool IsPublished { get; set; }
 
     public bool IsDeleted { get; set; }
@@ -23,4 +26,6 @@ public class Product
     public int CategoryId { get; set; }
 
     public Category Category { get; set; } = null!;
+
+    public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 }
