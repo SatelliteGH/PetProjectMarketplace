@@ -1,4 +1,6 @@
-﻿namespace PetProject.API.Domain.Users;
+﻿using PetProject.API.Domain.Carts;
+
+namespace PetProject.API.Domain.Users;
 
 public enum UserType
 {
@@ -19,4 +21,6 @@ public class User
     public Role Role { get; set; } = null!;
 
     public SellerProfile? SellerProfile { get; set; }
+
+    public ICollection<Cart> Carts { get; set; } = new List<Cart>();
 }

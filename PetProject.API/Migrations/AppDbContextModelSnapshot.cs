@@ -21,6 +21,45 @@ namespace PetProject.API.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("PetProject.API.Domain.Carts.Cart", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuyerId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId");
+
+                    b.ToTable("Carts", (string)null);
+                });
+
+            modelBuilder.Entity("PetProject.API.Domain.Carts.CartItem", b =>
+                {
+                    b.Property<int>("CartId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("integer");
+
+                    b.HasKey("CartId", "ProductId");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("CartItems", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_CartItems_Quantity_Positive", "\"Quantity\" > 0");
+                        });
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Products.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -198,6 +237,36 @@ namespace PetProject.API.Migrations
                     b.ToTable("Users");
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Carts.Cart", b =>
+                {
+                    b.HasOne("PetProject.API.Domain.Users.User", "Buyer")
+                        .WithMany("Carts")
+                        .HasForeignKey("BuyerId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Buyer");
+                });
+
+            modelBuilder.Entity("PetProject.API.Domain.Carts.CartItem", b =>
+                {
+                    b.HasOne("PetProject.API.Domain.Carts.Cart", "Cart")
+                        .WithMany("Items")
+                        .HasForeignKey("CartId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PetProject.API.Domain.Products.Product", "Product")
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cart");
+
+                    b.Navigation("Product");
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Products.Product", b =>
                 {
                     b.HasOne("PetProject.API.Domain.Products.Category", "Category")
@@ -258,6 +327,11 @@ namespace PetProject.API.Migrations
                     b.Navigation("Role");
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Carts.Cart", b =>
+                {
+                    b.Navigation("Items");
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Products.Category", b =>
                 {
                     b.Navigation("Products");
@@ -282,6 +356,8 @@ namespace PetProject.API.Migrations
 
             modelBuilder.Entity("PetProject.API.Domain.Users.User", b =>
                 {
+                    b.Navigation("Carts");
+
                     b.Navigation("SellerProfile");
                 });
 #pragma warning restore 612, 618
