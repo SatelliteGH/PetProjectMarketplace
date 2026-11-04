@@ -8,7 +8,7 @@ using PetProject.API.Infrastructure.Persistence;
 
 #nullable disable
 
-namespace PetProject.API.Infrastructure.Migrations
+namespace PetProject.API.Migrations
 {
     [DbContext(typeof(AppDbContext))]
     [Migration("20261027141825_UserRolesPermissions")]

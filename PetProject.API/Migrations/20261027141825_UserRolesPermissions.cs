@@ -3,7 +3,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-namespace PetProject.API.Infrastructure.Migrations
+namespace PetProject.API.Migrations
 {
     /// <inheritdoc />
     public partial class UserRolesPermissions : Migration
