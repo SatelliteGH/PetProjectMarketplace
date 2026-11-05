@@ -16,6 +16,11 @@ public static class ActivityDurationMetrics
         Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData,
         ActivityStopped = activity =>
         {
+            // Handlers mark failed activities with the Error status, so only successful
+            // executions end up in the duration histograms.
+            if (activity.Status == ActivityStatusCode.Error)
+                return;
+
             if (_metrics.TryGetValue(activity.DisplayName, out Histogram<double>? metric))
                 metric.Record(activity.Duration.TotalMilliseconds);
         }
