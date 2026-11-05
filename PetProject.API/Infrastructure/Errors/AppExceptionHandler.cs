@@ -44,6 +44,10 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                           "Category not found",
                                           "The requested category does not exist."),
 
+            CartNotFoundException => (StatusCodes.Status404NotFound,
+                                      "Cart not found",
+                                      "The requested cart does not exist."),
+
             ProductOwnershipException => (StatusCodes.Status403Forbidden,
                                           "Forbidden",
                                           "You cannot modify this product."),

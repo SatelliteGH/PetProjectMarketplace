@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using PetProject.API.Domain.Users;
+using PetProject.API.Features.Carts.GetCart;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Products.CreateProduct;
@@ -26,6 +27,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CreateProductHandler>();
         services.AddScoped<UpdateProductHandler>();
         services.AddScoped<PublishProductHandler>();
+        // carts
+        services.AddScoped<GetCartHandler>();
         // categories
         services.AddScoped<GetCategoriesHandler>();
         services.AddScoped<CreateCategoryHandler>();

@@ -44,3 +44,5 @@ public static class ExceptionExtensions
         return false;
     }
 }
+
+public sealed class CartNotFoundException : Exception;
