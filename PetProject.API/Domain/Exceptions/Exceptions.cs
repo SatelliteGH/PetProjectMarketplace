@@ -46,3 +46,8 @@ public static class ExceptionExtensions
 }
 
 public sealed class CartNotFoundException : Exception;
+
+public sealed class DefaultCartAlreadyExistsException(int buyerId) : Exception
+{
+    public int BuyerId { get; } = buyerId;
+}

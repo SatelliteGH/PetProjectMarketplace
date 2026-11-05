@@ -12,6 +12,20 @@ public class CartConfiguration : IEntityTypeConfiguration<Cart>
 
         builder.HasKey(cart => cart.Id);
 
+        builder.Property(cart => cart.Name)
+               .HasMaxLength(100)
+               .IsRequired();
+
+        builder.Property(cart => cart.IsDefault)
+               .HasDefaultValue(false);
+
+        // Buyer can have many carts, but only one of them can be the default one.
+        // "IsDefault" goes first so EF keeps the regular BuyerId index created for the foreign key.
+        builder.HasIndex(cart => new { cart.IsDefault, cart.BuyerId })
+               .IsUnique()
+               .HasFilter("\"IsDefault\" = TRUE")
+               .HasDatabaseName("UX_Carts_BuyerId_Default");
+
         builder.HasOne(cart => cart.Buyer)
                .WithMany(user => user.Carts)
                .HasForeignKey(cart => cart.BuyerId)

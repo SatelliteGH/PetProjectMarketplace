@@ -14,7 +14,6 @@ public static class GetCartEndpoint
     private static async Task<IResult> GetCart(int id,
                                                ClaimsPrincipal user,
                                                GetCartHandler handler,
-                                               HttpContext context,
                                                CancellationToken cancellationToken)
     {
         string? userIdValue = user.FindFirstValue(ClaimTypes.NameIdentifier);

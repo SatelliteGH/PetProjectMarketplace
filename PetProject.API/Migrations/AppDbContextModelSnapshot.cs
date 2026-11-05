@@ -33,9 +33,24 @@ namespace PetProject.API.Migrations
                     b.Property<int>("BuyerId")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("IsDefault")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BuyerId");
+
+                    b.HasIndex("IsDefault", "BuyerId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Carts_BuyerId_Default")
+                        .HasFilter("\"IsDefault\" = TRUE");
 
                     b.ToTable("Carts", (string)null);
                 });

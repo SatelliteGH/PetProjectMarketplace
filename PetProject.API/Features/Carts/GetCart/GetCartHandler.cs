@@ -28,6 +28,6 @@ public sealed class GetCartHandler(AppDbContext dbContext)
                                                                                            item.Product is { IsPublished: true, IsDeleted: false }))
                                                       .ToList();
 
-        return new GetCartResponse(cartItems);
+        return new GetCartResponse(cart.Id, cart.Name, cart.IsDefault, cartItems);
     }
 }

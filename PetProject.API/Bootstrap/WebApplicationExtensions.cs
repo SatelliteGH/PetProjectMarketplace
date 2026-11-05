@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Microsoft.Extensions.Caching.Distributed;
+using PetProject.API.Features.Carts.CreateCart;
 using PetProject.API.Features.Carts.GetCart;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
@@ -26,6 +27,7 @@ public static class WebApplicationExtensions
 
         // carts
         app.MapGetCartEndpoint();
+        app.MapCreateCartEndpoint();
 
         // categories
         app.MapCreateCategoryEndpoint();

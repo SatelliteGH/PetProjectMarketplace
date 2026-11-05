@@ -41,7 +41,9 @@ CREATE TABLE public."CartItems" (
 
 CREATE TABLE public."Carts" (
     "Id" integer NOT NULL,
-    "BuyerId" integer NOT NULL
+    "BuyerId" integer NOT NULL,
+    "IsDefault" boolean DEFAULT false NOT NULL,
+    "Name" character varying(100) NOT NULL
 );
 
 
@@ -385,6 +387,13 @@ CREATE INDEX "IX_CartItems_ProductId" ON public."CartItems" USING btree ("Produc
 --
 
 CREATE INDEX "IX_Carts_BuyerId" ON public."Carts" USING btree ("BuyerId");
+
+
+--
+-- Name: UX_Carts_BuyerId_Default; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX "UX_Carts_BuyerId_Default" ON public."Carts" USING btree ("IsDefault", "BuyerId") WHERE ("IsDefault" = true);
 
 
 --

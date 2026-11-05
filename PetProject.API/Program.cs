@@ -4,6 +4,7 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using PetProject.API.Bootstrap;
+using PetProject.API.Features.Carts.Observability;
 using PetProject.API.Features.Products.Observability;
 using PetProject.API.Infrastructure.Authentication;
 using PetProject.API.Infrastructure.Authorization;
@@ -47,7 +48,8 @@ builder.Services.AddOpenTelemetry()
                                        //.AddHttpClientInstrumentation()
                                       .AddPrometheusExporter());
 
-ActivityDurationMetrics.Initialize(ProductMetrics.DurationMetrics);
+ActivityDurationMetrics.Initialize(ProductMetrics.DurationMetrics,
+                                   CartMetrics.DurationMetrics);
 
 builder.App_AddSerilog();                                         // own
 builder.Services.App_AddJwtAuthentication(builder.Configuration); // own

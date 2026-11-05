@@ -48,6 +48,10 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                       "Cart not found",
                                       "The requested cart does not exist."),
 
+            DefaultCartAlreadyExistsException => (StatusCodes.Status409Conflict,
+                                                  "Default cart already exists",
+                                                  "Another default cart already exists for this buyer."),
+
             ProductOwnershipException => (StatusCodes.Status403Forbidden,
                                           "Forbidden",
                                           "You cannot modify this product."),
