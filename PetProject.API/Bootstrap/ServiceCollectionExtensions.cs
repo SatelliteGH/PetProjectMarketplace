@@ -4,6 +4,7 @@ using PetProject.API.Domain.Users;
 using PetProject.API.Features.Carts.AddItemToCart;
 using PetProject.API.Features.Carts.CreateCart;
 using PetProject.API.Features.Carts.GetCart;
+using PetProject.API.Features.Carts.RemoveItemFromCart;
 using PetProject.API.Features.Carts.Services;
 using PetProject.API.Features.Carts.SetDefaultCart;
 using PetProject.API.Features.Carts.UpdateCartItem;
@@ -35,6 +36,7 @@ public static class ServiceCollectionExtensions
         // carts
         services.AddScoped<CartService>();
         services.AddScoped<AddItemToCartHandler>();
+        services.AddScoped<RemoveItemFromCartHandler>();
         services.AddScoped<GetCartHandler>();
         services.AddScoped<CreateCartHandler>();
         services.AddScoped<SetDefaultCartHandler>();

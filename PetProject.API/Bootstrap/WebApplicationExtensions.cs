@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Distributed;
 using PetProject.API.Features.Carts.AddItemToCart;
 using PetProject.API.Features.Carts.CreateCart;
 using PetProject.API.Features.Carts.GetCart;
+using PetProject.API.Features.Carts.RemoveItemFromCart;
 using PetProject.API.Features.Carts.SetDefaultCart;
 using PetProject.API.Features.Carts.UpdateCartItem;
 using PetProject.API.Features.Categories.CreateCategory;
@@ -32,6 +33,7 @@ public static class WebApplicationExtensions
         app.MapGetCartEndpoint();
         app.MapCreateCartEndpoint();
         app.MapAddItemToCartEndpoint();
+        app.MapRemoveItemFromCartEndpoint();
         app.MapSetDefaultCartEndpoint();
         app.MapUpdateCartItemEndpoint();
 
