@@ -24,6 +24,12 @@ public sealed class CategoryAlreadyExistsException(string categoryName) : Except
 
 public sealed class ProductNotFoundException : Exception;
 
+public sealed class ProductInsufficientStockException(int current, int requested) : Exception
+{
+    public int Current { get; } = current;
+    public int Requested { get; } = requested;
+}
+
 public sealed class ProductOwnershipException : Exception;
 
 public sealed class InvalidCredentialsException(string email) : Exception

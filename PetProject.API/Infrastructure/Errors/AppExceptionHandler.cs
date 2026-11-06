@@ -40,6 +40,11 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                          "Product not found",
                                          "The requested product does not exist."),
 
+            ProductInsufficientStockException stockException => (StatusCodes.Status409Conflict,
+                                                                 "Insufficient product stock.",
+                                                                 $"Not enough product stock. Available: {stockException.Current}," +
+                                                                 $" requested: {stockException.Requested}"),
+
             CategoryNotFoundException => (StatusCodes.Status404NotFound,
                                           "Category not found",
                                           "The requested category does not exist."),
