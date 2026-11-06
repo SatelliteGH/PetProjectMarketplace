@@ -11,10 +11,13 @@ public sealed class CartService(AppDbContext dbContext)
     public async Task<Cart> CreateCart(int buyerId,
                                        string name,
                                        bool isDefault,
-                                       CancellationToken cancellationToken = default)
+                                       CancellationToken cancellationToken,
+                                       IDbContextTransaction? transaction = null)
     {
-        await using IDbContextTransaction transaction = await dbContext.Database
-                                                                       .BeginTransactionAsync(cancellationToken);
+        IDbContextTransaction? currentTransaction = transaction;
+
+        if (currentTransaction is null)
+            currentTransaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         bool buyerHasCarts = await dbContext.Carts
                                             .AnyAsync(cart => cart.BuyerId == buyerId, cancellationToken);
@@ -39,13 +42,18 @@ public sealed class CartService(AppDbContext dbContext)
 
         dbContext.Carts.Add(cart);
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+
+        if (transaction is null)
+            await currentTransaction.CommitAsync(cancellationToken);
 
         return cart;
     }
 
 
-    public async Task<int> SetDefaultCart(int cartId, int buyerId, CancellationToken cancellationToken)
+    public async Task<int> SetDefaultCart(int cartId,
+                                          int buyerId,
+                                          CancellationToken cancellationToken,
+                                          IDbContextTransaction? transaction = null)
     {
         Cart? cartToSetDefault = await dbContext.Carts
                                                 .SingleOrDefaultAsync(cart => cart.Id == cartId && cart.BuyerId == buyerId,
@@ -60,7 +68,10 @@ public sealed class CartService(AppDbContext dbContext)
                                                   .SingleOrDefaultAsync(cart => cart.BuyerId == buyerId && cart.IsDefault,
                                                                         cancellationToken);
 
-        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        IDbContextTransaction? currentTransaction = transaction;
+
+        if (currentTransaction is null)
+            currentTransaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         if (currentDefaultCart is not null)
             currentDefaultCart.IsDefault = false;
@@ -68,7 +79,9 @@ public sealed class CartService(AppDbContext dbContext)
         cartToSetDefault.IsDefault = true;
 
         await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+
+        if (transaction is null)
+            await currentTransaction.CommitAsync(cancellationToken);
 
         return cartToSetDefault.Id;
     }
