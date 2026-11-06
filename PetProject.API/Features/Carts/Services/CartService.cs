@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using PetProject.API.Domain.Carts;
+using PetProject.API.Domain.Exceptions;
 using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Carts.Services;
@@ -41,5 +42,34 @@ public sealed class CartService(AppDbContext dbContext)
         await transaction.CommitAsync(cancellationToken);
 
         return cart;
+    }
+
+
+    public async Task<int> SetDefaultCart(int cartId, int buyerId, CancellationToken cancellationToken)
+    {
+        Cart? cartToSetDefault = await dbContext.Carts
+                                                .SingleOrDefaultAsync(cart => cart.Id == cartId && cart.BuyerId == buyerId,
+                                                                      cancellationToken);
+        if (cartToSetDefault is null)
+            throw new CartNotFoundException();
+
+        if (cartToSetDefault.IsDefault)
+            return cartToSetDefault.Id;
+
+        Cart? currentDefaultCart = await dbContext.Carts
+                                                  .SingleOrDefaultAsync(cart => cart.BuyerId == buyerId && cart.IsDefault,
+                                                                        cancellationToken);
+
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+        if (currentDefaultCart is not null)
+            currentDefaultCart.IsDefault = false;
+
+        cartToSetDefault.IsDefault = true;
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return cartToSetDefault.Id;
     }
 }
