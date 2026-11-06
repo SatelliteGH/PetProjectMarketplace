@@ -57,6 +57,14 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                                   "Default cart already exists",
                                                   "Another default cart already exists for this buyer."),
 
+            CartItemNotFoundException => (StatusCodes.Status404NotFound,
+                                          "Cart item not found",
+                                          "The requested cart item does not exist."),
+
+            CartItemAlreadyExistsException => (StatusCodes.Status409Conflict,
+                                               "Cart item already exists",
+                                               "The target cart already contains this product."),
+
             ProductOwnershipException => (StatusCodes.Status403Forbidden,
                                           "Forbidden",
                                           "You cannot modify this product."),

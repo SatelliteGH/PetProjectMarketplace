@@ -57,3 +57,7 @@ public sealed class DefaultCartAlreadyExistsException(int buyerId) : Exception
 {
     public int BuyerId { get; } = buyerId;
 }
+
+public sealed class CartItemNotFoundException : Exception;
+
+public sealed class CartItemAlreadyExistsException : Exception;
