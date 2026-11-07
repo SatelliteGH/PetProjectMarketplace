@@ -2,6 +2,7 @@
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
+using PetProject.API.Common;
 
 namespace PetProject.API.Features.Carts.AddItemToCart;
 
@@ -10,6 +11,7 @@ public static class AddItemToCartEndpoint
     public static void MapAddItemToCartEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/carts/items", AddItemToCart)
+           .WithTags(ApiRouteTags.Carts)
            .RequireAuthorization();
     }
 

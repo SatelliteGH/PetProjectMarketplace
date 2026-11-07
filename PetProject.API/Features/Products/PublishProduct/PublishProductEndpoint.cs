@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using PetProject.API.Common;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.PublishProduct;
@@ -8,6 +9,7 @@ public static class PublishProductEndpoint
     public static void MapPublishProductEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("api/products/{id:int}/publish", PublishProduct)
+           .WithTags(ApiRouteTags.Products)
            .RequireAuthorization(PermissionCodes.ProductsEditOwn);
     }
 

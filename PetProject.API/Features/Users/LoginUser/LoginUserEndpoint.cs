@@ -1,5 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
+using PetProject.API.Common;
 
 namespace PetProject.API.Features.Users.LoginUser;
 
@@ -7,7 +8,8 @@ public static class LoginUserEndpoint
 {
     public static IEndpointRouteBuilder MapLoginUserEndpoint(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost("/api/users/login", LoginUser);
+        endpoints.MapPost("/api/users/login", LoginUser)
+                 .WithTags(ApiRouteTags.Users);
 
         return endpoints;
     }

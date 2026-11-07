@@ -1,4 +1,5 @@
 ﻿using System.Security.Claims;
+using PetProject.API.Common;
 
 namespace PetProject.API.Features.Carts.GetCart;
 
@@ -7,6 +8,7 @@ public static class GetCartEndpoint
     public static void MapGetCartEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/carts/{id:int}", GetCart)
+           .WithTags(ApiRouteTags.Carts)
            .RequireAuthorization();
     }
 

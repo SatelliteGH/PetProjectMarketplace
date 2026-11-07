@@ -2,6 +2,7 @@
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
+using PetProject.API.Common;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.CreateProduct;
@@ -11,6 +12,7 @@ public static class CreateProductEndpoint
     public static void MapCreateProductEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/products", CreateProduct)
+           .WithTags(ApiRouteTags.Products)
            .RequireAuthorization(PermissionCodes.ProductsCreate);
     }
 

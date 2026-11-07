@@ -1,5 +1,6 @@
 using FluentValidation;
 using FluentValidation.Results;
+using PetProject.API.Common;
 
 namespace PetProject.API.Features.Users.RegisterUser;
 
@@ -7,7 +8,8 @@ public static class RegisterUserEndpoint
 {
     public static void MapRegisterUserEndpoint(this IEndpointRouteBuilder app)
     {
-        app.MapPost("/api/users/register", RegisterUser);
+        app.MapPost("/api/users/register", RegisterUser)
+           .WithTags(ApiRouteTags.Users);
     }
 
 

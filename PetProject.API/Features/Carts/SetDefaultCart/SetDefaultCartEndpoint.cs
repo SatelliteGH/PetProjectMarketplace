@@ -1,5 +1,6 @@
 ﻿using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Common;
 using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Carts.SetDefaultCart;
@@ -9,6 +10,7 @@ public static class SetDefaultCartEndpoint
     public static void MapSetDefaultCartEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPatch("/api/carts/{id:int}/set-default", SetDefaultCart)
+           .WithTags(ApiRouteTags.Carts)
            .RequireAuthorization();
     }
 

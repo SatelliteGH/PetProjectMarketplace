@@ -16,6 +16,7 @@ using PetProject.API.Features.Users;
 using PetProject.API.Features.Users.LoginUser;
 using PetProject.API.Features.Users.RegisterUser;
 using PetProject.API.Infrastructure.Persistence;
+using Swashbuckle.AspNetCore.SwaggerUI;
 
 namespace PetProject.API.Bootstrap;
 
@@ -85,6 +86,9 @@ public static class WebApplicationExtensions
             {
                 options.SwaggerEndpoint("/openapi/v1.json", "PetProject API");
                 options.ConfigObject.PersistAuthorization = true;
+
+                options.DocExpansion(DocExpansion.None);
+                options.EnableFilter();
 
                 options.InjectJavascript("/swagger-ui/custom.js");
             });

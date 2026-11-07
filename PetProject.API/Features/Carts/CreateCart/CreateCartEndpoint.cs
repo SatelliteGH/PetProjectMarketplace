@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using PetProject.API.Common;
 using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Carts.CreateCart;
@@ -12,6 +13,7 @@ public static class CreateCartEndpoint
     public static void MapCreateCartEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/carts", CreateCart)
+           .WithTags(ApiRouteTags.Carts)
            .RequireAuthorization();
     }
 

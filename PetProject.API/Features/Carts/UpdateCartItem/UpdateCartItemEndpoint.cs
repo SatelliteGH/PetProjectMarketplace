@@ -2,6 +2,7 @@ using System.Security.Claims;
 using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
+using PetProject.API.Common;
 
 namespace PetProject.API.Features.Carts.UpdateCartItem;
 
@@ -10,6 +11,7 @@ public static class UpdateCartItemEndpoint
     public static void MapUpdateCartItemEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPatch("/api/carts/{cartId:int}/items/{productId:int}", UpdateCartItem)
+           .WithTags(ApiRouteTags.Carts)
            .RequireAuthorization();
     }
 
