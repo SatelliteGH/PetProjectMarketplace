@@ -1,4 +1,5 @@
 using PetProject.API.Common;
+using PetProject.API.Common.Extensions;
 
 namespace PetProject.API.Features.Categories.GetCategories;
 
@@ -7,7 +8,8 @@ public static class GetCategoriesEndpoint
     public static void MapGetCategoriesEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/categories", GetCategories)
-           .WithTags(ApiRouteTags.Categories);
+           .WithTags(ApiRouteTags.Categories)
+           .WithSummary(nameof(GetCategories).ToDisplayName());
     }
 
 

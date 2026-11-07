@@ -2,6 +2,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.EntityFrameworkCore;
 using PetProject.API.Common;
+using PetProject.API.Common.Extensions;
 using PetProject.API.Domain.Exceptions;
 
 namespace PetProject.API.Features.Categories.CreateCategory;
@@ -11,7 +12,8 @@ public static class CreateCategoryEndpoint
     public static void MapCreateCategoryEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapPost("/api/categories", CreateCategory)
-           .WithTags(ApiRouteTags.Categories);
+           .WithTags(ApiRouteTags.Categories)
+           .WithSummary(nameof(CreateCategory).ToDisplayName());
     }
 
 

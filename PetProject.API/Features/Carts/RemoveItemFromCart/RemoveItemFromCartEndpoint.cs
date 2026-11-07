@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using PetProject.API.Common;
+using PetProject.API.Common.Extensions;
 
 namespace PetProject.API.Features.Carts.RemoveItemFromCart;
 
@@ -9,6 +10,7 @@ public static class RemoveItemFromCartEndpoint
     {
         app.MapDelete("/api/carts/{cartId:int}/items/{productId:int}", RemoveItemFromCart)
            .WithTags(ApiRouteTags.Carts)
+           .WithSummary(nameof(RemoveItemFromCart).ToDisplayName())
            .RequireAuthorization();
     }
 

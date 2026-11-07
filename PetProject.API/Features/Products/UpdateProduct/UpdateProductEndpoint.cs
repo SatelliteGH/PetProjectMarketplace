@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using PetProject.API.Common;
+using PetProject.API.Common.Extensions;
 using PetProject.API.Infrastructure.Authorization;
 
 namespace PetProject.API.Features.Products.UpdateProduct;
@@ -13,6 +14,7 @@ public static class UpdateProductEndpoint
     {
         app.MapPatch("/api/products/{id:int}", UpdateProduct)
            .WithTags(ApiRouteTags.Products)
+           .WithSummary(nameof(UpdateProduct).ToDisplayName())
            .RequireAuthorization(PermissionCodes.ProductsEditOwn);
     }
 

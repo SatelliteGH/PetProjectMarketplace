@@ -1,6 +1,7 @@
 ﻿using FluentValidation;
 using FluentValidation.Results;
 using PetProject.API.Common;
+using PetProject.API.Common.Extensions;
 
 namespace PetProject.API.Features.Products.GetProducts;
 
@@ -9,7 +10,8 @@ public static class GetProductsEndpoint
     public static void MapGetProductsEndpoint(this IEndpointRouteBuilder app)
     {
         app.MapGet("/api/products", GetProducts)
-           .WithTags(ApiRouteTags.Products);
+           .WithTags(ApiRouteTags.Products)
+           .WithSummary(nameof(GetProducts).ToDisplayName());
     }
 
 
