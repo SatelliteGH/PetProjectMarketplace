@@ -4,6 +4,8 @@ using PetProject.API.Domain.Users;
 using PetProject.API.Features.Products.GetProducts;
 using PetProject.API.Infrastructure.Persistence;
 
+namespace PetProject.Tests.Features.Products.GetProducts;
+
 [TestFixture]
 public sealed class GetProductsHandlerTests
 {

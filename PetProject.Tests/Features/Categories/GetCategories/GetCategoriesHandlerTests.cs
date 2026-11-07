@@ -6,6 +6,8 @@ using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Infrastructure.Caching;
 using PetProject.API.Infrastructure.Persistence;
 
+namespace PetProject.Tests.Features.Categories.GetCategories;
+
 [TestFixture]
 public sealed class GetCategoriesHandlerTests
 {
@@ -20,7 +22,7 @@ public sealed class GetCategoriesHandlerTests
                                                 .Options;
 
         _cache.TryGetAsync<IReadOnlyList<CategoryResponse>>(CategoriesCache.CacheKey, Arg.Any<CancellationToken>())
-            .Returns(Task.FromResult<IReadOnlyList<CategoryResponse>?>(null));
+              .Returns(Task.FromResult<IReadOnlyList<CategoryResponse>?>(null));
 
         _dbContext = new AppDbContext(options);
         _sut = new GetCategoriesHandler(_dbContext, _cache);

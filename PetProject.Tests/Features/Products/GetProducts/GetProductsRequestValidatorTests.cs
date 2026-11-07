@@ -1,5 +1,7 @@
 using PetProject.API.Features.Products.GetProducts;
 
+namespace PetProject.Tests.Features.Products.GetProducts;
+
 [TestFixture]
 public sealed class GetProductsRequestValidatorTests
 {
