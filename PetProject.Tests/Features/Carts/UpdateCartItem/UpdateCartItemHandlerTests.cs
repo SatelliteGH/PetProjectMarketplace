@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
 using PetProject.API.Domain.Carts;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Products;
@@ -15,6 +17,7 @@ public sealed class UpdateCartItemHandlerTests
     private SqliteTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private UpdateCartItemHandler _sut = null!;
+    private readonly ILogger<UpdateCartItemHandler> _logger = Substitute.For<ILogger<UpdateCartItemHandler>>();
 
 
     [SetUp]
@@ -22,7 +25,7 @@ public sealed class UpdateCartItemHandlerTests
     {
         _database = new SqliteTestDatabase();
         _dbContext = _database.CreateContext();
-        _sut = new UpdateCartItemHandler(_dbContext);
+        _sut = new UpdateCartItemHandler(_dbContext, _logger);
     }
 
 
