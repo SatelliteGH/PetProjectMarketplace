@@ -2,6 +2,7 @@ using FluentValidation;
 using Microsoft.AspNetCore.Identity;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Carts.AddItemToCart;
+using PetProject.API.Features.Carts.ClearCart;
 using PetProject.API.Features.Carts.CreateCart;
 using PetProject.API.Features.Carts.GetCart;
 using PetProject.API.Features.Carts.RemoveItemFromCart;
@@ -37,6 +38,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CartService>();
         services.AddScoped<AddItemToCartHandler>();
         services.AddScoped<RemoveItemFromCartHandler>();
+        services.AddScoped<ClearCartHandler>();
         services.AddScoped<GetCartHandler>();
         services.AddScoped<CreateCartHandler>();
         services.AddScoped<SetDefaultCartHandler>();
