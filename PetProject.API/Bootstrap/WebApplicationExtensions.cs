@@ -4,6 +4,7 @@ using PetProject.API.Features.Carts.AddItemToCart;
 using PetProject.API.Features.Carts.ClearCart;
 using PetProject.API.Features.Carts.CreateCart;
 using PetProject.API.Features.Carts.GetCart;
+using PetProject.API.Features.Carts.GetCarts;
 using PetProject.API.Features.Carts.RemoveItemFromCart;
 using PetProject.API.Features.Carts.SetDefaultCart;
 using PetProject.API.Features.Carts.UpdateCartItem;
@@ -33,6 +34,7 @@ public static class WebApplicationExtensions
 
         // carts
         app.MapGetCartEndpoint();
+        app.MapGetCartsEndpoint();
         app.MapCreateCartEndpoint();
         app.MapAddItemToCartEndpoint();
         app.MapRemoveItemFromCartEndpoint();
