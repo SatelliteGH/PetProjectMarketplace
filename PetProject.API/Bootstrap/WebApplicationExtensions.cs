@@ -11,6 +11,7 @@ using PetProject.API.Features.Carts.UpdateCartItem;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Orders.CreateOrder;
+using PetProject.API.Features.Orders.GetSellerOrderItems;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
@@ -50,6 +51,7 @@ public static class WebApplicationExtensions
 
         // orders
         app.MapCreateOrderEndpoint();
+        app.MapGetSellerOrderItemsEndpoint();
         app.MapHub<OrderHub>("/hubs/orders");
 
         // users
