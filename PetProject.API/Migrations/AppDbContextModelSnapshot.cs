@@ -87,8 +87,16 @@ namespace PetProject.API.Migrations
                     b.Property<int>("BuyerId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("DeliveryAddress")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
                     b.Property<DateTimeOffset>("OrderDate")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("PaymentWay")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

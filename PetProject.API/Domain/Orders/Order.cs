@@ -8,7 +8,11 @@ public class Order
 
     public int BuyerId { get; set; }
 
-    public User Buyer { get; set; }
+    public User Buyer { get; set; } = null!;
+
+    public string DeliveryAddress { get; set; } = string.Empty;
+
+    public OrderPaymentWay PaymentWay { get; set; }
 
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 

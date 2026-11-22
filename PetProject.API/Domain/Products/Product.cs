@@ -28,4 +28,6 @@ public class Product
     public Category Category { get; set; } = null!;
 
     public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+
+    public bool IsVisible => IsPublished && !IsDeleted;
 }

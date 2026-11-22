@@ -29,6 +29,10 @@ builder.Services.AddStackExchangeRedisCache(options =>
 builder.Services.AddSingleton<ICacheService, CacheService>();
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect("localhost:6379"));
 
+builder.Services.AddSingleton(TimeProvider.System);
+
+builder.Services.AddSignalR();
+
 // jwt
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 

@@ -12,6 +12,13 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasKey(o => o.Id);
 
+        builder.Property(o => o.DeliveryAddress)
+               .HasMaxLength(255)
+               .IsRequired();
+
+        builder.Property(o => o.PaymentWay)
+               .IsRequired();
+
         builder.HasOne(o => o.Buyer)
                .WithMany(u => u.Orders)
                .HasForeignKey(o => o.BuyerId)
