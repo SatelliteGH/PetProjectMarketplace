@@ -69,6 +69,16 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                           "Forbidden",
                                           "You cannot modify this product."),
 
+            OrderItemNotFoundException => (StatusCodes.Status404NotFound,
+                                           "Order item not found",
+                                           "The requested order item does not exist."),
+
+            InvalidOrderItemStatusTransitionException transitionException => (StatusCodes.Status409Conflict,
+                                                                              "Invalid order item status transition",
+                                                                              $"Cannot change order item status from " +
+                                                                              $"{transitionException.Current} to " +
+                                                                              $"{transitionException.Requested}."),
+
             SellerProfileNotFoundException => (StatusCodes.Status403Forbidden,
                                                "Forbidden",
                                                "Seller profile was not found."),

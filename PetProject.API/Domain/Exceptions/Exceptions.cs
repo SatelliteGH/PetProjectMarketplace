@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using PetProject.API.Domain.Orders;
 
 namespace PetProject.API.Domain.Exceptions;
 
@@ -61,3 +62,12 @@ public sealed class DefaultCartAlreadyExistsException(int buyerId) : Exception
 public sealed class CartItemNotFoundException : Exception;
 
 public sealed class CartItemAlreadyExistsException : Exception;
+
+public sealed class OrderItemNotFoundException : Exception;
+
+public sealed class InvalidOrderItemStatusTransitionException(OrderStatus current, OrderStatus requested) : Exception
+{
+    public OrderStatus Current { get; } = current;
+
+    public OrderStatus Requested { get; } = requested;
+}
