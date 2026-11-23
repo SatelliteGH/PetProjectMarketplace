@@ -1,0 +1,153 @@
+using Microsoft.EntityFrameworkCore;
+using PetProject.API.Domain.Exceptions;
+using PetProject.API.Domain.Orders;
+using PetProject.API.Domain.Products;
+using PetProject.API.Domain.Users;
+using PetProject.API.Features.Orders.ConfirmOrderItem;
+using PetProject.API.Infrastructure.Persistence;
+using PetProject.Tests.Infrastructure;
+
+namespace PetProject.Tests.Features.Orders.ConfirmOrderItem;
+
+[TestFixture]
+public sealed class ConfirmOrderItemHandlerTests
+{
+    private SqliteTestDatabase _database = null!;
+    private AppDbContext _dbContext = null!;
+    private ConfirmOrderItemHandler _sut = null!;
+
+
+    [SetUp]
+    public void SetUp()
+    {
+        _database = new SqliteTestDatabase();
+        _dbContext = _database.CreateContext();
+        _sut = new ConfirmOrderItemHandler(_dbContext);
+    }
+
+
+    [TearDown]
+    public void TearDown()
+    {
+        _dbContext.Dispose();
+        _database.Dispose();
+    }
+
+
+    [Test]
+    public async Task Handle_WhenItemIsPending_ConfirmsItem()
+    {
+        // Arrange
+        (_, User seller, Order order, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Pending);
+
+        // Act
+        ConfirmOrderItemResponse response = await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.OrderId, Is.EqualTo(order.Id));
+            Assert.That(response.OrderItemId, Is.EqualTo(item.Id));
+            Assert.That(response.Status, Is.EqualTo(OrderStatus.Confirmed));
+        });
+
+        Assert.That(await GetStatusAsync(item.Id), Is.EqualTo(OrderStatus.Confirmed));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenItemIsAlreadyConfirmed_ReturnsConfirmedWithoutChanges()
+    {
+        // Arrange
+        (_, User seller, _, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Confirmed);
+
+        // Act
+        ConfirmOrderItemResponse response = await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.OrderItemId, Is.EqualTo(item.Id));
+            Assert.That(response.Status, Is.EqualTo(OrderStatus.Confirmed));
+        });
+
+        Assert.That(await GetStatusAsync(item.Id), Is.EqualTo(OrderStatus.Confirmed));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenItemBelongsToAnotherSeller_ThrowsOrderItemNotFoundException()
+    {
+        // Arrange
+        (_, _, _, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Pending);
+        User otherSeller = await OrderTestData.SeedSellerAsync(_dbContext, "other-seller@example.com");
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OrderItemNotFoundException>(() => _sut.Handle(item.Id, otherSeller.Id, CancellationToken.None));
+
+        Assert.That(await GetStatusAsync(item.Id), Is.EqualTo(OrderStatus.Pending));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenItemIsCancelled_ThrowsInvalidTransitionException()
+    {
+        // Arrange
+        (_, User seller, _, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Cancelled);
+
+        // Act & Assert
+        InvalidOrderItemStatusTransitionException exception =
+            (await Assert.ThrowsAsync<InvalidOrderItemStatusTransitionException>(() => _sut.Handle(item.Id, seller.Id, CancellationToken.None)))!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(exception.Current, Is.EqualTo(OrderStatus.Cancelled));
+            Assert.That(exception.Target, Is.EqualTo(OrderStatus.Confirmed));
+        });
+    }
+
+
+    [Test]
+    public async Task Handle_WhenProductIsMissing_ThrowsOrderItemNotFoundException()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+
+        Order order = await OrderTestData.SeedOrderAsync(_dbContext,
+                                                         buyer.Id,
+                                                         new OrderItemSeed(null, "Deleted product", 10m, 1, OrderStatus.Pending));
+
+        OrderItem item = order.Items.Single();
+
+        // Act & Assert
+        await Assert.ThrowsAsync<OrderItemNotFoundException>(() => _sut.Handle(item.Id, seller.Id, CancellationToken.None));
+    }
+
+
+    private async Task<(User Buyer, User Seller, Order Order, OrderItem Item)> SeedOrderItemAsync(OrderStatus status)
+    {
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Category category = await OrderTestData.SeedCategoryAsync(_dbContext);
+        Product product = await OrderTestData.SeedProductAsync(_dbContext, seller, category);
+
+        Order order = await OrderTestData.SeedOrderAsync(_dbContext,
+                                                         buyer.Id,
+                                                         new OrderItemSeed(product.Id, product.Name, product.Price, 2, status));
+
+        return (buyer, seller, order, order.Items.Single());
+    }
+
+
+    private async Task<OrderStatus> GetStatusAsync(int orderItemId)
+    {
+        await using AppDbContext dbContext = _database.CreateContext();
+
+        return await dbContext.OrderItems
+                              .AsNoTracking()
+                              .Where(item => item.Id == orderItemId)
+                              .Select(item => item.Status)
+                              .SingleAsync();
+    }
+}
