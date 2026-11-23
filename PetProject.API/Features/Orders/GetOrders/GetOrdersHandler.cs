@@ -7,15 +7,12 @@ public sealed class GetOrdersHandler(AppDbContext dbContext)
 {
     public async Task<IReadOnlyList<OrderResponse>> Handle(int buyerId, CancellationToken cancellationToken)
     {
-        List<OrderWithItems> orders = await dbContext.Orders
-                                                     .AsNoTracking()
-                                                     .Where(order => order.BuyerId == buyerId)
-                                                     .Select(OrderResponseProjection.ToOrderWithItems)
-                                                     .ToListAsync(cancellationToken);
-
-        return orders.OrderByDescending(order => order.OrderDate)
-                     .ThenByDescending(order => order.Id)
-                     .Select(OrderResponseProjection.ToResponse)
-                     .ToList();
+        return await dbContext.Orders
+                              .AsNoTracking()
+                              .Where(order => order.BuyerId == buyerId)
+                              .OrderByDescending(order => order.OrderDate)
+                              .ThenByDescending(order => order.Id)
+                              .Select(OrderResponseProjection.ToResponse)
+                              .ToListAsync(cancellationToken);
     }
 }
