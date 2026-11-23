@@ -166,10 +166,13 @@ public sealed class CancelOrderItemHandlerTests
         await using AppDbContext firstContext = _database.CreateContext();
         await using AppDbContext secondContext = _database.CreateContext();
 
-        CancelOrderItemHandler firstHandler = new(firstContext,
-                                                  new OrderItemCancellationService(firstContext, _logger));
-        CancelOrderItemHandler secondHandler = new(secondContext,
-                                                   new OrderItemCancellationService(secondContext, _logger));
+        AsyncBarrier barrier = new(participantCount: 2);
+
+        CancelOrderItemHandler firstHandler =
+            new(firstContext, new BarrierOrderItemCancellationService(new OrderItemCancellationService(firstContext, _logger), barrier));
+
+        CancelOrderItemHandler secondHandler =
+            new(secondContext, new BarrierOrderItemCancellationService(new OrderItemCancellationService(secondContext, _logger), barrier));
 
         // Act
         CancelOrderItemResponse[] responses = await Task.WhenAll(firstHandler.Handle(item.Id, buyer.Id, CancellationToken.None),
@@ -225,5 +228,32 @@ public sealed class CancelOrderItemHandlerTests
                               .Where(product => product.Id == productId)
                               .Select(product => product.Stock)
                               .SingleAsync();
+    }
+
+
+    private sealed class AsyncBarrier(int participantCount)
+    {
+        private readonly TaskCompletionSource _allArrived = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int _arrived;
+
+
+        public async Task SignalAndWaitAsync(CancellationToken cancellationToken)
+        {
+            if (Interlocked.Increment(ref _arrived) == participantCount)
+                _allArrived.TrySetResult();
+
+            await _allArrived.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken);
+        }
+    }
+
+    private sealed class BarrierOrderItemCancellationService(IOrderItemCancellationService inner,
+                                                             AsyncBarrier barrier) : IOrderItemCancellationService
+    {
+        public async Task<OrderStatus> CancelAsync(CancelableOrderItem orderItem, CancellationToken cancellationToken)
+        {
+            await barrier.SignalAndWaitAsync(cancellationToken);
+
+            return await inner.CancelAsync(orderItem, cancellationToken);
+        }
     }
 }
