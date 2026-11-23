@@ -65,9 +65,9 @@ public sealed class CartItemAlreadyExistsException : Exception;
 
 public sealed class OrderItemNotFoundException : Exception;
 
-public sealed class InvalidOrderItemStatusTransitionException(OrderStatus current, OrderStatus requested) : Exception
+public sealed class InvalidOrderItemStatusTransitionException(OrderStatus current, OrderStatus target) : Exception
 {
     public OrderStatus Current { get; } = current;
 
-    public OrderStatus Requested { get; } = requested;
+    public OrderStatus Target { get; } = target;
 }

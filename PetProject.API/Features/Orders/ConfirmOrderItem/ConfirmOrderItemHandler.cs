@@ -12,6 +12,7 @@ public sealed class ConfirmOrderItemHandler(AppDbContext dbContext)
                                                        CancellationToken cancellationToken)
     {
         OrderItem? orderItem = await dbContext.OrderItems
+                                              .AsNoTracking()
                                               .Where(oi => oi.Id == orderItemId &&
                                                            oi.Product != null &&
                                                            oi.Product.SellerProfileId == sellerId)
@@ -20,19 +21,30 @@ public sealed class ConfirmOrderItemHandler(AppDbContext dbContext)
         if (orderItem is null)
             throw new OrderItemNotFoundException();
 
-        if (orderItem.Status is OrderStatus.Confirmed)
-        {
+        if (orderItem.Status == OrderStatus.Confirmed)
             return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, orderItem.Status);
-        }
 
         if (orderItem.Status != OrderStatus.Pending)
-        {
             throw new InvalidOrderItemStatusTransitionException(orderItem.Status, OrderStatus.Confirmed);
+
+        int affectedRows = await dbContext.OrderItems
+                                          .Where(oi => oi.Id == orderItemId && oi.Status == OrderStatus.Pending)
+                                          .ExecuteUpdateAsync(setters => setters.SetProperty(oi => oi.Status,
+                                                                                             OrderStatus.Confirmed),
+                                                              cancellationToken);
+
+        if (affectedRows == 0)
+        {
+            OrderStatus currentStatus = await dbContext.OrderItems
+                                                       .Where(oi => oi.Id == orderItemId)
+                                                       .Select(oi => oi.Status)
+                                                       .SingleAsync(cancellationToken);
+
+            if (currentStatus != OrderStatus.Confirmed)
+                throw new InvalidOrderItemStatusTransitionException(currentStatus, OrderStatus.Confirmed);
         }
 
-        orderItem.Status = OrderStatus.Confirmed;
-        await dbContext.SaveChangesAsync(cancellationToken);
 
-        return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, orderItem.Status);
+        return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, OrderStatus.Confirmed);
     }
 }

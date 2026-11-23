@@ -77,7 +77,7 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                                                               "Invalid order item status transition",
                                                                               $"Cannot change order item status from " +
                                                                               $"{transitionException.Current} to " +
-                                                                              $"{transitionException.Requested}."),
+                                                                              $"{transitionException.Target}."),
 
             SellerProfileNotFoundException => (StatusCodes.Status403Forbidden,
                                                "Forbidden",
