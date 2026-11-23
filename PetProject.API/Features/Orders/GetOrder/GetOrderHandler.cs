@@ -9,12 +9,12 @@ public sealed class GetOrderHandler(AppDbContext dbContext)
 {
     public async Task<OrderResponse> Handle(int orderId, int buyerId, CancellationToken cancellationToken)
     {
-        OrderResponse? order = await dbContext.Orders
-                                              .AsNoTracking()
-                                              .Where(order => order.Id == orderId && order.BuyerId == buyerId)
-                                              .Select(OrderResponseProjection.ToResponse)
-                                              .SingleOrDefaultAsync(cancellationToken);
+        OrderWithItems? order = await dbContext.Orders
+                                               .AsNoTracking()
+                                               .Where(order => order.Id == orderId && order.BuyerId == buyerId)
+                                               .Select(OrderResponseProjection.ToOrderWithItems)
+                                               .SingleOrDefaultAsync(cancellationToken);
 
-        return order ?? throw new OrderNotFoundException();
+        return order is null ? throw new OrderNotFoundException() : OrderResponseProjection.ToResponse(order);
     }
 }
