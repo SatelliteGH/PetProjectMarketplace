@@ -15,6 +15,7 @@ using PetProject.API.Features.Orders.ConfirmOrderItem;
 using PetProject.API.Features.Orders.CreateOrder;
 using PetProject.API.Features.Orders.GetSellerOrderItems;
 using PetProject.API.Features.Orders.Realtime;
+using PetProject.API.Features.Orders.SellerCancelOrderItem;
 using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
 using PetProject.API.Features.Products.PublishProduct;
@@ -56,6 +57,7 @@ public static class WebApplicationExtensions
         app.MapGetSellerOrderItemsEndpoint();
         app.MapConfirmOrderItemEndpoint();
         app.MapCancelOrderItemEndpoint();
+        app.MapSellerCancelOrderItemEndpoint();
         app.MapHub<OrderHub>("/hubs/orders");
 
         // users
