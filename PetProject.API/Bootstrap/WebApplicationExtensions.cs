@@ -13,6 +13,8 @@ using PetProject.API.Features.Categories.GetCategories;
 using PetProject.API.Features.Orders.CancelOrderItem;
 using PetProject.API.Features.Orders.ConfirmOrderItem;
 using PetProject.API.Features.Orders.CreateOrder;
+using PetProject.API.Features.Orders.GetOrder;
+using PetProject.API.Features.Orders.GetOrders;
 using PetProject.API.Features.Orders.GetSellerOrderItems;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Orders.SellerCancelOrderItem;
@@ -54,6 +56,8 @@ public static class WebApplicationExtensions
 
         // orders
         app.MapCreateOrderEndpoint();
+        app.MapGetOrdersEndpoint();
+        app.MapGetOrderEndpoint();
         app.MapGetSellerOrderItemsEndpoint();
         app.MapConfirmOrderItemEndpoint();
         app.MapCancelOrderItemEndpoint();

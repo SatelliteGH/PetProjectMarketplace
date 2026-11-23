@@ -19,6 +19,8 @@ using PetProject.API.Features.Products.UpdateProduct;
 using PetProject.API.Features.Orders.CancelOrderItem;
 using PetProject.API.Features.Orders.ConfirmOrderItem;
 using PetProject.API.Features.Orders.CreateOrder;
+using PetProject.API.Features.Orders.GetOrder;
+using PetProject.API.Features.Orders.GetOrders;
 using PetProject.API.Features.Orders.GetSellerOrderItems;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Orders.SellerCancelOrderItem;
@@ -57,6 +59,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CreateCategoryHandler>();
         // orders
         services.AddScoped<CreateOrderHandler>();
+        services.AddScoped<GetOrdersHandler>();
+        services.AddScoped<GetOrderHandler>();
         services.AddScoped<GetSellerOrderItemsHandler>();
         services.AddScoped<ConfirmOrderItemHandler>();
         services.AddScoped<CancelOrderItemHandler>();
