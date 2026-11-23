@@ -10,6 +10,7 @@ using PetProject.API.Features.Carts.SetDefaultCart;
 using PetProject.API.Features.Carts.UpdateCartItem;
 using PetProject.API.Features.Categories.CreateCategory;
 using PetProject.API.Features.Categories.GetCategories;
+using PetProject.API.Features.Orders.CancelOrderItem;
 using PetProject.API.Features.Orders.ConfirmOrderItem;
 using PetProject.API.Features.Orders.CreateOrder;
 using PetProject.API.Features.Orders.GetSellerOrderItems;
@@ -54,6 +55,7 @@ public static class WebApplicationExtensions
         app.MapCreateOrderEndpoint();
         app.MapGetSellerOrderItemsEndpoint();
         app.MapConfirmOrderItemEndpoint();
+        app.MapCancelOrderItemEndpoint();
         app.MapHub<OrderHub>("/hubs/orders");
 
         // users

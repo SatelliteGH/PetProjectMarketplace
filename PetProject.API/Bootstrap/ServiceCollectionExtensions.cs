@@ -16,6 +16,7 @@ using PetProject.API.Features.Products.CreateProduct;
 using PetProject.API.Features.Products.GetProducts;
 using PetProject.API.Features.Products.PublishProduct;
 using PetProject.API.Features.Products.UpdateProduct;
+using PetProject.API.Features.Orders.CancelOrderItem;
 using PetProject.API.Features.Orders.ConfirmOrderItem;
 using PetProject.API.Features.Orders.CreateOrder;
 using PetProject.API.Features.Orders.GetSellerOrderItems;
@@ -56,6 +57,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<CreateOrderHandler>();
         services.AddScoped<GetSellerOrderItemsHandler>();
         services.AddScoped<ConfirmOrderItemHandler>();
+        services.AddScoped<CancelOrderItemHandler>();
         services.AddScoped<IOrderRealtimeNotifier, SignalROrderRealtimeNotifier>();
         // users
         services.AddScoped<RegisterUserHandler>();
