@@ -12,28 +12,29 @@ using PetProject.Tests.Infrastructure;
 namespace PetProject.Tests.Features.Carts.UpdateCartItem;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class UpdateCartItemHandlerTests
 {
-    private SqliteTestDatabase _database = null!;
+    private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private UpdateCartItemHandler _sut = null!;
     private readonly ILogger<UpdateCartItemHandler> _logger = Substitute.For<ILogger<UpdateCartItemHandler>>();
 
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _database = new SqliteTestDatabase();
+        _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _sut = new UpdateCartItemHandler(_dbContext, _logger);
     }
 
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _dbContext.Dispose();
-        _database.Dispose();
+        await _database.DisposeAsync();
     }
 
 

@@ -13,9 +13,10 @@ using PetProject.Tests.Infrastructure;
 namespace PetProject.Tests.Features.Orders.CancelOrderItem;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class CancelOrderItemHandlerTests
 {
-    private SqliteTestDatabase _database = null!;
+    private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private CancelOrderItemHandler _sut = null!;
     private readonly ILogger<OrderItemCancellationService> _logger =
@@ -23,19 +24,19 @@ public sealed class CancelOrderItemHandlerTests
 
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _database = new SqliteTestDatabase();
+        _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _sut = new CancelOrderItemHandler(_dbContext, new OrderItemCancellationService(_dbContext, _logger));
     }
 
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _dbContext.Dispose();
-        _database.Dispose();
+        await _database.DisposeAsync();
     }
 
 
@@ -153,6 +154,37 @@ public sealed class CancelOrderItemHandlerTests
         // Assert
         Assert.That(response.Status, Is.EqualTo(OrderStatus.Cancelled));
         Assert.That(await GetStatusAsync(item.Id), Is.EqualTo(OrderStatus.Cancelled));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenCancelledConcurrently_ReleasesStockOnce()
+    {
+        // Arrange
+        (User buyer, _, _, OrderItem item, Product product) = await SeedOrderItemAsync(OrderStatus.Pending, stock: 7, quantity: 3);
+
+        await using AppDbContext firstContext = _database.CreateContext();
+        await using AppDbContext secondContext = _database.CreateContext();
+
+        CancelOrderItemHandler firstHandler = new(firstContext,
+                                                  new OrderItemCancellationService(firstContext, _logger));
+        CancelOrderItemHandler secondHandler = new(secondContext,
+                                                   new OrderItemCancellationService(secondContext, _logger));
+
+        // Act
+        CancelOrderItemResponse[] responses = await Task.WhenAll(firstHandler.Handle(item.Id, buyer.Id, CancellationToken.None),
+                                                                 secondHandler.Handle(item.Id, buyer.Id, CancellationToken.None));
+
+        // Assert
+        OrderStatus status = await GetStatusAsync(item.Id);
+        int stock = await GetStockAsync(product.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(responses.Select(response => response.Status), Is.All.EqualTo(OrderStatus.Cancelled));
+            Assert.That(status, Is.EqualTo(OrderStatus.Cancelled));
+            Assert.That(stock, Is.EqualTo(10));
+        });
     }
 
 

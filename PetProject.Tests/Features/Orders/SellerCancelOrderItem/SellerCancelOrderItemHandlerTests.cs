@@ -14,9 +14,10 @@ using PetProject.Tests.Infrastructure;
 namespace PetProject.Tests.Features.Orders.SellerCancelOrderItem;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class SellerCancelOrderItemHandlerTests
 {
-    private SqliteTestDatabase _database = null!;
+    private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private SellerCancelOrderItemHandler _sut = null!;
     private readonly ILogger<OrderItemCancellationService> _logger =
@@ -24,9 +25,9 @@ public sealed class SellerCancelOrderItemHandlerTests
 
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _database = new SqliteTestDatabase();
+        _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _sut = new SellerCancelOrderItemHandler(_dbContext,
                                                 new OrderItemCancellationService(_dbContext, _logger));
@@ -34,10 +35,10 @@ public sealed class SellerCancelOrderItemHandlerTests
 
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _dbContext.Dispose();
-        _database.Dispose();
+        await _database.DisposeAsync();
     }
 
 

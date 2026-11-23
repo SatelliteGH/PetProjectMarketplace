@@ -14,9 +14,10 @@ using PetProject.Tests.Infrastructure;
 namespace PetProject.Tests.Features.Orders.CreateOrder;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class CreateOrderHandlerTests
 {
-    private SqliteTestDatabase _database = null!;
+    private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private CreateOrderHandler _sut = null!;
     private readonly IOrderRealtimeNotifier _notifier = Substitute.For<IOrderRealtimeNotifier>();
@@ -24,19 +25,19 @@ public sealed class CreateOrderHandlerTests
 
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _database = new SqliteTestDatabase();
+        _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _sut = new CreateOrderHandler(_dbContext, TimeProvider.System, _notifier, _logger);
     }
 
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _dbContext.Dispose();
-        _database.Dispose();
+        await _database.DisposeAsync();
     }
 
 

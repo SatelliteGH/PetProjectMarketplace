@@ -9,27 +9,28 @@ using PetProject.Tests.Infrastructure;
 namespace PetProject.Tests.Features.Carts.GetCart;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class GetCartHandlerTests
 {
-    private SqliteTestDatabase _database = null!;
+    private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private GetCartHandler _sut = null!;
 
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _database = new SqliteTestDatabase();
+        _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _sut = new GetCartHandler(_dbContext);
     }
 
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _dbContext.Dispose();
-        _database.Dispose();
+        await _database.DisposeAsync();
     }
 
 

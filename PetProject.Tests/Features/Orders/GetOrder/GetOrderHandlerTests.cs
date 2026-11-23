@@ -10,27 +10,28 @@ using PetProject.Tests.Infrastructure;
 namespace PetProject.Tests.Features.Orders.GetOrder;
 
 [TestFixture]
+[Category("Integration")]
 public sealed class GetOrderHandlerTests
 {
-    private SqliteTestDatabase _database = null!;
+    private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private GetOrderHandler _sut = null!;
 
 
     [SetUp]
-    public void SetUp()
+    public async Task SetUp()
     {
-        _database = new SqliteTestDatabase();
+        _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _sut = new GetOrderHandler(_dbContext);
     }
 
 
     [TearDown]
-    public void TearDown()
+    public async Task TearDown()
     {
         _dbContext.Dispose();
-        _database.Dispose();
+        await _database.DisposeAsync();
     }
 
 
