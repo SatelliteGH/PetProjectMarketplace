@@ -1,11 +1,14 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using System.Diagnostics;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using PetProject.API.Domain.Carts;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Infrastructure.Persistence;
+using PetProject.API.Observability;
 
 namespace PetProject.API.Features.Orders.CreateOrder;
 
@@ -19,12 +22,49 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
                                                 string? idempotencyKey,
                                                 CancellationToken cancellationToken)
     {
+        using Activity? activity = Telemetry.ActivitySource.StartActivity(OrderMetrics.Create.ActivityName);
+        activity?.SetTag("user.id", buyerId);
+        activity?.SetTag(OrderMetrics.Tags.PaymentWay, request.OrderPaymentWay.ToString());
+
+
+        try
+        {
+            CreateOrderResult result = await CreateOrderCore(buyerId, request, idempotencyKey, cancellationToken);
+
+            activity?.SetTag("order.id", result.OrderId);
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
+            return result;
+        }
+        catch (Exception exception)
+        {
+            string? reason = FailureReasonFor(exception);
+
+            if (reason is not null)
+                OrderMetrics.RecordOperationFailed(reason);
+
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            throw;
+        }
+    }
+
+
+    private async Task<CreateOrderResult> CreateOrderCore(int buyerId,
+                                                          CreateOrderRequest request,
+                                                          string? idempotencyKey,
+                                                          CancellationToken cancellationToken)
+    {
         if (idempotencyKey is not null)
         {
             int? existingOrderId = await FindOrderIdAsync(buyerId, idempotencyKey, cancellationToken);
 
             if (existingOrderId is not null)
+            {
+                OrderMetrics.IdempotentReplays.Add(1);
+                LogIdempotentReplay(existingOrderId.Value, buyerId);
+
                 return new CreateOrderResult(existingOrderId.Value, IsNew: false);
+            }
         }
 
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
@@ -46,6 +86,7 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
         }
         catch (DbUpdateConcurrencyException)
         {
+            LogCartModifiedConcurrently(buyerId, request.CartId);
             throw new CartModifiedConcurrentlyException();
         }
         catch (DbUpdateException exception) when (idempotencyKey is not null)
@@ -62,6 +103,9 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
 
                 if (orderId.HasValue)
                 {
+                    OrderMetrics.RacesRecovered.Add(1);
+                    LogConcurrentCreationRecovered(orderId.Value, buyerId);
+
                     return new CreateOrderResult(orderId.Value, IsNew: false);
                 }
             }
@@ -71,8 +115,26 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
 
         await NotifySellersSafelyAsync(order, cartItems);
 
+        decimal totalValue = order.Items.Sum(cartItem => cartItem.UnitPrice * cartItem.Quantity);
+
+        OrderMetrics.Create.Created.Add(1, new KeyValuePair<string, object?>(OrderMetrics.Tags.PaymentWay,
+                                                                             request.OrderPaymentWay.ToString()));
+        OrderMetrics.RecordOrderStats(order.Items.Count, totalValue);
+        LogOrderCreated(order.Id, buyerId, order.Items.Count, totalValue, request.OrderPaymentWay);
+
         return new CreateOrderResult(order.Id, IsNew: true);
     }
+
+
+    private static string? FailureReasonFor(Exception exception) => exception switch
+    {
+        CartNotFoundException => OrderMetrics.FailureReasons.CartNotFound,
+        CartItemNotFoundException => OrderMetrics.FailureReasons.CartItemNotFound,
+        ProductNotFoundException => OrderMetrics.FailureReasons.ProductNotFound,
+        ProductInsufficientStockException => OrderMetrics.FailureReasons.InsufficientStock,
+        CartModifiedConcurrentlyException => OrderMetrics.FailureReasons.CartModifiedConcurrently,
+        _ => null,
+    };
 
 
     private Task<int?> FindOrderIdAsync(int buyerId, string idempotencyKey, CancellationToken cancellationToken)
@@ -96,6 +158,7 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
         catch (Exception exception)
         {
             LogSellerNotificationFailed(exception, order.Id);
+            OrderMetrics.RecordOperationFailed(OrderMetrics.FailureReasons.NotificationFailed);
         }
     }
 
@@ -111,6 +174,25 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
                     .ToDictionary(group => group.Key,
                                   group => group.Select(orderItem => orderItem.Id).ToArray());
     }
+
+
+    [LoggerMessage(LogLevel.Information,
+                   "Order {OrderId} created by buyer {BuyerId}: {ItemsCount} item(s), total {TotalValue}, payment {PaymentWay}.")]
+    partial void LogOrderCreated(int orderId, int buyerId, int itemsCount, decimal totalValue, OrderPaymentWay paymentWay);
+
+
+    [LoggerMessage(LogLevel.Information, "Idempotent replay: order {OrderId} already exists for buyer {BuyerId}.")]
+    partial void LogIdempotentReplay(int orderId, int buyerId);
+
+
+    [LoggerMessage(LogLevel.Information,
+                   "Concurrent order creation recovered: returning existing order {OrderId} for buyer {BuyerId}.")]
+    partial void LogConcurrentCreationRecovered(int orderId, int buyerId);
+
+
+    [LoggerMessage(LogLevel.Warning,
+                   "Cart {CartId} of buyer {BuyerId} was modified concurrently, order creation aborted.")]
+    partial void LogCartModifiedConcurrently(int buyerId, int cartId);
 
 
     [LoggerMessage(LogLevel.Warning, "Failed to notify sellers about order {OrderId}.")]
