@@ -20,7 +20,7 @@ public sealed class CreateOrderHandlerTests
     private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private CreateOrderHandler _sut = null!;
-    private readonly IOrderRealtimeNotifier _notifier = Substitute.For<IOrderRealtimeNotifier>();
+    private IOrderRealtimeNotifier _notifier = null!;
     private readonly ILogger<CreateOrderHandler> _logger = Substitute.For<ILogger<CreateOrderHandler>>();
 
 
@@ -29,6 +29,7 @@ public sealed class CreateOrderHandlerTests
     {
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
+        _notifier = Substitute.For<IOrderRealtimeNotifier>();
         _sut = new CreateOrderHandler(_dbContext, TimeProvider.System, _notifier, _logger);
     }
 
