@@ -19,6 +19,13 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.PaymentWay)
                .IsRequired();
 
+        builder.Property(o => o.IdempotencyKey)
+               .HasMaxLength(128);
+
+        builder.HasIndex(o => new { o.BuyerId, o.IdempotencyKey })
+               .IsUnique()
+               .HasFilter("\"IdempotencyKey\" IS NOT NULL");
+
         builder.HasOne(o => o.Buyer)
                .WithMany(u => u.Orders)
                .HasForeignKey(o => o.BuyerId)

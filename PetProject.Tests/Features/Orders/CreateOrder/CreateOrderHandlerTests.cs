@@ -61,7 +61,7 @@ public sealed class CreateOrderHandlerTests
         CreateOrderRequest request = new(cart.Id, [product.Id], OrderPaymentWay.WhenFormed, "Main street 1");
 
         // Act
-        int orderId = await _sut.Handle(buyer.Id, request, CancellationToken.None);
+        int orderId = (await _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None)).OrderId;
 
         // Assert
         Order order = await GetOrderAsync(orderId);
@@ -97,6 +97,40 @@ public sealed class CreateOrderHandlerTests
 
 
     [Test]
+    public async Task Handle_WhenIdempotencyKeyIsRepeated_ReturnsSameOrderWithoutReservingStockAgain()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Category category = await OrderTestData.SeedCategoryAsync(_dbContext);
+        Product product = await OrderTestData.SeedProductAsync(_dbContext, seller, category, stock: 10);
+        Cart cart = await OrderTestData.SeedCartAsync(_dbContext, buyer.Id, "Main", isDefault: true, (product, 3));
+
+        CreateOrderRequest request = new(cart.Id, [product.Id], OrderPaymentWay.WhenFormed, "Address");
+
+        // Act
+        CreateOrderResult first = await _sut.Handle(buyer.Id, request, "checkout-1", CancellationToken.None);
+        CreateOrderResult second = await _sut.Handle(buyer.Id, request, "checkout-1", CancellationToken.None);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.IsNew, Is.True);
+            Assert.That(second.IsNew, Is.False);
+            Assert.That(second.OrderId, Is.EqualTo(first.OrderId));
+        });
+
+        Assert.That(await CountOrdersAsync(), Is.EqualTo(1));
+        Assert.That(await GetStockAsync(product.Id), Is.EqualTo(7));
+
+        await _notifier.Received(1)
+                       .NotifySellersAsync(first.OrderId,
+                                           Arg.Any<IReadOnlyDictionary<int, int[]>>(),
+                                           Arg.Any<CancellationToken>());
+    }
+
+
+    [Test]
     public async Task Handle_WhenCartBelongsToAnotherBuyer_ThrowsCartNotFoundException()
     {
         // Arrange
@@ -115,9 +149,108 @@ public sealed class CreateOrderHandlerTests
         CreateOrderRequest request = new(otherBuyerCart.Id, [product.Id], OrderPaymentWay.WhenFormed, "Address");
 
         // Act & Assert
-        await Assert.ThrowsAsync<CartNotFoundException>(() => _sut.Handle(buyer.Id, request, CancellationToken.None));
+        await Assert.ThrowsAsync<CartNotFoundException>(() => _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None));
 
         Assert.That(await CountOrdersAsync(), Is.Zero);
+    }
+
+    [Test]
+    public async Task Handle_WhenAnotherBuyerUsesSameKey_CreatesSeparateOrder()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User otherBuyer = await OrderTestData.SeedBuyerAsync(_dbContext, "other@example.com");
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Category category = await OrderTestData.SeedCategoryAsync(_dbContext);
+        Product product = await OrderTestData.SeedProductAsync(_dbContext, seller, category);
+
+        Cart buyerCart = await OrderTestData.SeedCartAsync(_dbContext,
+                                                                buyer.Id,
+                                                                "Other",
+                                                                isDefault: true,
+                                                                (product, 3));
+
+        Cart otherBuyerCart = await OrderTestData.SeedCartAsync(_dbContext,
+                                                                otherBuyer.Id,
+                                                                "Other",
+                                                                isDefault: true,
+                                                                (product, 3));
+
+
+        CreateOrderRequest buyerRequest = new(buyerCart.Id, [product.Id], OrderPaymentWay.WhenFormed, "Address");
+        CreateOrderRequest otherBuyerRequest = new(otherBuyerCart.Id, [product.Id], OrderPaymentWay.WhenFormed, "Address");
+        const string idempotencyKey = "checkout-1";
+
+        // Act
+        CreateOrderResult first = await _sut.Handle(buyer.Id, buyerRequest, idempotencyKey, CancellationToken.None);
+        CreateOrderResult second = await _sut.Handle(otherBuyer.Id, otherBuyerRequest, idempotencyKey, CancellationToken.None);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.IsNew, Is.True);
+            Assert.That(second.IsNew, Is.True);
+            Assert.That(first.OrderId, Is.Not.EqualTo(second.OrderId));
+        });
+
+        Assert.That(await CountOrdersAsync(), Is.EqualTo(2));
+        Assert.That(await GetStockAsync(product.Id), Is.EqualTo(4));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenSameKeyIsSubmittedConcurrently_ReturnsSingleOrderAndReservesStockOnce()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Category category = await OrderTestData.SeedCategoryAsync(_dbContext);
+        Product firstProduct = await OrderTestData.SeedProductAsync(_dbContext, seller, category, "First", stock: 10);
+        Product secondProduct = await OrderTestData.SeedProductAsync(_dbContext, seller, category, "Second", stock: 10);
+
+        Cart firstCart = await OrderTestData.SeedCartAsync(_dbContext, buyer.Id, "First", isDefault: true, (firstProduct, 1));
+        Cart secondCart = await OrderTestData.SeedCartAsync(_dbContext, buyer.Id, "Second", isDefault: false, (secondProduct, 1));
+
+        await using AppDbContext firstContext = _database.CreateContext();
+        await using AppDbContext secondContext = _database.CreateContext();
+
+        AsyncBarrier barrier = new(participantCount: 2);
+
+        // The barrier sits in GetUtcNow: both handlers already passed the early idempotency
+        // lookup and reserved stock, but neither has inserted the order yet.
+        CreateOrderHandler firstHandler = new(firstContext, new BarrierTimeProvider(barrier), _notifier, _logger);
+        CreateOrderHandler secondHandler = new(secondContext, new BarrierTimeProvider(barrier), _notifier, _logger);
+
+        CreateOrderRequest firstRequest = new(firstCart.Id, [firstProduct.Id], OrderPaymentWay.WhenFormed, "Address");
+        CreateOrderRequest secondRequest = new(secondCart.Id, [secondProduct.Id], OrderPaymentWay.WhenFormed, "Address");
+
+        // Act
+        CreateOrderResult[] results = await Task.WhenAll(
+            firstHandler.Handle(buyer.Id, firstRequest, "checkout-1", CancellationToken.None),
+            secondHandler.Handle(buyer.Id, secondRequest, "checkout-1", CancellationToken.None));
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(results.Count(result => result.IsNew), Is.EqualTo(1));
+            Assert.That(results.Select(result => result.OrderId).Distinct(), Has.Exactly(1).Items);
+        });
+
+        int orders = await CountOrdersAsync();
+        int stock = await GetStockAsync(firstProduct.Id) + await GetStockAsync(secondProduct.Id);
+        int cartItems = await GetCartItemCountAsync(firstCart.Id) + await GetCartItemCountAsync(secondCart.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(orders, Is.EqualTo(1));
+            Assert.That(stock, Is.EqualTo(19));
+            Assert.That(cartItems, Is.EqualTo(1));
+        });
+
+        await _notifier.Received(1)
+                       .NotifySellersAsync(results[0].OrderId,
+                                           Arg.Any<IReadOnlyDictionary<int, int[]>>(),
+                                           Arg.Any<CancellationToken>());
     }
 
 
@@ -143,7 +276,7 @@ public sealed class CreateOrderHandlerTests
                                          "Address");
 
         // Act & Assert
-        await Assert.ThrowsAsync<CartItemNotFoundException>(() => _sut.Handle(buyer.Id, request, CancellationToken.None));
+        await Assert.ThrowsAsync<CartItemNotFoundException>(() => _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None));
 
         Assert.That(await GetStockAsync(productInCart.Id), Is.EqualTo(10));
         Assert.That(await CountOrdersAsync(), Is.Zero);
@@ -171,7 +304,7 @@ public sealed class CreateOrderHandlerTests
         CreateOrderRequest request = new(cart.Id, [deletedProduct.Id], OrderPaymentWay.WhenFormed, "Address");
 
         // Act & Assert
-        await Assert.ThrowsAsync<ProductNotFoundException>(() => _sut.Handle(buyer.Id, request, CancellationToken.None));
+        await Assert.ThrowsAsync<ProductNotFoundException>(() => _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None));
 
         Assert.That(await GetStockAsync(deletedProduct.Id), Is.EqualTo(10));
         Assert.That(await CountOrdersAsync(), Is.Zero);
@@ -192,7 +325,7 @@ public sealed class CreateOrderHandlerTests
         CreateOrderRequest request = new(cart.Id, [product.Id], OrderPaymentWay.WhenFormed, "Address");
 
         // Act & Assert
-        await Assert.ThrowsAsync<ProductInsufficientStockException>(() => _sut.Handle(buyer.Id, request, CancellationToken.None));
+        await Assert.ThrowsAsync<ProductInsufficientStockException>(() => _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None));
 
         Assert.That(await GetStockAsync(product.Id), Is.EqualTo(1));
         Assert.That(await CountOrdersAsync(), Is.Zero);
@@ -218,7 +351,7 @@ public sealed class CreateOrderHandlerTests
         CreateOrderRequest request = new(cart.Id, [product.Id], OrderPaymentWay.WhenOrderDelivered, "Address");
 
         // Act
-        int orderId = await _sut.Handle(buyer.Id, request, CancellationToken.None);
+        int orderId = (await _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None)).OrderId;
 
         // Assert
         Order order = await GetOrderAsync(orderId);
@@ -255,7 +388,7 @@ public sealed class CreateOrderHandlerTests
                                          "Address");
 
         // Act
-        int orderId = await _sut.Handle(buyer.Id, request, CancellationToken.None);
+        int orderId = (await _sut.Handle(buyer.Id, request, idempotencyKey: null, CancellationToken.None)).OrderId;
 
         // Assert
         await _notifier.Received(1)
@@ -316,5 +449,16 @@ public sealed class CreateOrderHandlerTests
     private static bool ContainsSingleItem(IReadOnlyDictionary<int, int[]> map, int sellerId, int orderItemId)
     {
         return map.TryGetValue(sellerId, out int[]? ids) && ids.Length == 1 && ids[0] == orderItemId;
+    }
+
+
+    private sealed class BarrierTimeProvider(AsyncBarrier barrier) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow()
+        {
+            barrier.SignalAndWaitAsync(CancellationToken.None).GetAwaiter().GetResult();
+
+            return DateTimeOffset.UtcNow;
+        }
     }
 }

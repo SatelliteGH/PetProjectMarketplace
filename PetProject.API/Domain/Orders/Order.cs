@@ -14,6 +14,8 @@ public class Order
 
     public OrderPaymentWay PaymentWay { get; set; }
 
+    public string? IdempotencyKey { get; set; }
+
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
 
     public DateTimeOffset OrderDate { get; set; }

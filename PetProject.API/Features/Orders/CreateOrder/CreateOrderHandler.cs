@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 using PetProject.API.Domain.Carts;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Orders;
@@ -13,8 +14,19 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
                                                IOrderRealtimeNotifier orderRealtimeNotifier,
                                                ILogger<CreateOrderHandler> logger)
 {
-    public async Task<int> Handle(int buyerId, CreateOrderRequest request, CancellationToken cancellationToken)
+    public async Task<CreateOrderResult> Handle(int buyerId,
+                                                CreateOrderRequest request,
+                                                string? idempotencyKey,
+                                                CancellationToken cancellationToken)
     {
+        if (idempotencyKey is not null)
+        {
+            int? existingOrderId = await FindOrderIdAsync(buyerId, idempotencyKey, cancellationToken);
+
+            if (existingOrderId is not null)
+                return new CreateOrderResult(existingOrderId.Value, IsNew: false);
+        }
+
         await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
         Cart cart = await GetCartAsync(buyerId, request.CartId, cancellationToken);
@@ -22,17 +34,50 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
 
         await ReserveStockAsync(cartItems, cancellationToken);
 
-        Order order = CreateOrder(buyerId, request, cartItems);
+        Order order = CreateOrder(buyerId, request, cartItems, idempotencyKey);
 
         await dbContext.Orders.AddAsync(order, cancellationToken);
         dbContext.CartItems.RemoveRange(cartItems);
 
-        await dbContext.SaveChangesAsync(cancellationToken);
-        await transaction.CommitAsync(cancellationToken);
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (idempotencyKey is not null)
+        {
+            if (exception.InnerException is PostgresException
+                {
+                    SqlState: PostgresErrorCodes.UniqueViolation,
+                    ConstraintName: "IX_Orders_BuyerId_IdempotencyKey"
+                })
+            {
+                await transaction.RollbackAsync(CancellationToken.None);
+                dbContext.ChangeTracker.Clear();
+                int? orderId = await FindOrderIdAsync(buyerId, idempotencyKey, CancellationToken.None);
+
+                if (orderId.HasValue)
+                {
+                    return new CreateOrderResult(orderId.Value, IsNew: false);
+                }
+            }
+
+            throw;
+        }
 
         await NotifySellersSafelyAsync(order, cartItems);
 
-        return order.Id;
+        return new CreateOrderResult(order.Id, IsNew: true);
+    }
+
+
+    private Task<int?> FindOrderIdAsync(int buyerId, string idempotencyKey, CancellationToken cancellationToken)
+    {
+        return dbContext.Orders
+                        .AsNoTracking()
+                        .Where(o => o.BuyerId == buyerId && o.IdempotencyKey == idempotencyKey)
+                        .Select(o => (int?)o.Id)
+                        .SingleOrDefaultAsync(cancellationToken);
     }
 
 
@@ -113,13 +158,14 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
     }
 
 
-    private Order CreateOrder(int buyerId, CreateOrderRequest request, IEnumerable<CartItem> cartItems)
+    private Order CreateOrder(int buyerId, CreateOrderRequest request, IEnumerable<CartItem> cartItems, string? idempotencyKey)
     {
         Order order = new()
         {
             BuyerId = buyerId,
             DeliveryAddress = request.DeliveryAddress,
             PaymentWay = request.OrderPaymentWay,
+            IdempotencyKey = idempotencyKey,
             OrderDate = timeProvider.GetUtcNow()
         };
 
