@@ -65,6 +65,11 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                                "Cart item already exists",
                                                "The target cart already contains this product."),
 
+            CartModifiedConcurrentlyException => (StatusCodes.Status409Conflict,
+                                                  "Cart was modified concurrently",
+                                                  "The cart was changed by another request. Fetch the cart again " +
+                                                  "and retry."),
+
             ProductOwnershipException => (StatusCodes.Status403Forbidden,
                                           "Forbidden",
                                           "You cannot modify this product."),

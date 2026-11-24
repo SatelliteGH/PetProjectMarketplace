@@ -44,6 +44,10 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CartModifiedConcurrentlyException();
+        }
         catch (DbUpdateException exception) when (idempotencyKey is not null)
         {
             if (exception.InnerException is PostgresException

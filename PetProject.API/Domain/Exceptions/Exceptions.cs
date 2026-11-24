@@ -63,6 +63,8 @@ public sealed class CartItemNotFoundException : Exception;
 
 public sealed class CartItemAlreadyExistsException : Exception;
 
+public sealed class CartModifiedConcurrentlyException : Exception;
+
 public sealed class OrderItemNotFoundException : Exception;
 
 public sealed class OrderNotFoundException : Exception;
