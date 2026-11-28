@@ -16,9 +16,7 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
     /// <inheritdoc />
     public async Task<OrderStatus> CancelAsync(CancelableOrderItem orderItem, CancellationToken cancellationToken)
     {
-        using Activity? activity = Telemetry.ActivitySource.StartActivity(OrderMetrics.CancelItem.ActivityName);
-        activity?.SetTag("order.id", orderItem.OrderId);
-        activity?.SetTag("order_item.id", orderItem.Id);
+        using Activity? activity = StartActivity(orderItem);
 
         try
         {
@@ -30,13 +28,32 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
         }
         catch (Exception exception)
         {
-            if (exception is InvalidOrderItemStatusTransitionException)
-                OrderMetrics.RecordOperationFailed(OrderMetrics.FailureReasons.InvalidStatusTransition);
+            string? reason = FailureReasonFor(exception);
+
+            if (reason is not null)
+                OrderMetrics.RecordOperationFailed(reason);
 
             activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
             throw;
         }
     }
+
+
+    private static Activity? StartActivity(CancelableOrderItem orderItem)
+    {
+        Activity? activity = Telemetry.ActivitySource.StartActivity(OrderMetrics.CancelItem.ActivityName);
+        activity?.SetTag("order.id", orderItem.OrderId);
+        activity?.SetTag("order_item.id", orderItem.Id);
+
+        return activity;
+    }
+
+
+    private static string? FailureReasonFor(Exception exception) => exception switch
+    {
+        InvalidOrderItemStatusTransitionException => OrderMetrics.FailureReasons.InvalidStatusTransition,
+        _ => null,
+    };
 
 
     private async Task<OrderStatus> CancelCore(CancelableOrderItem orderItem,
@@ -45,7 +62,7 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
     {
         if (orderItem.Status == OrderStatus.Cancelled)
         {
-            LogCancellationAlreadyApplied(orderItem.OrderId, orderItem.Id);
+            RecordAlreadyCancelled(orderItem);
 
             return OrderStatus.Cancelled;
         }
@@ -72,7 +89,7 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
 
             if (currentStatus == OrderStatus.Cancelled)
             {
-                LogCancellationAlreadyApplied(orderItem.OrderId, orderItem.Id);
+                RecordAlreadyCancelled(orderItem);
 
                 return OrderStatus.Cancelled;
             }
@@ -97,11 +114,23 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
 
         await transaction.CommitAsync(cancellationToken);
 
+        RecordCancelled(activity, orderItem, stockReleased);
+
+        return OrderStatus.Cancelled;
+    }
+
+
+    private void RecordCancelled(Activity? activity, CancelableOrderItem orderItem, bool stockReleased)
+    {
         OrderMetrics.ItemsCancelled.Add(1);
         activity?.SetTag("stock.released", stockReleased);
         LogOrderItemCancelled(orderItem.OrderId, orderItem.Id, orderItem.Quantity, stockReleased);
+    }
 
-        return OrderStatus.Cancelled;
+
+    private void RecordAlreadyCancelled(CancelableOrderItem orderItem)
+    {
+        LogCancellationAlreadyApplied(orderItem.OrderId, orderItem.Id);
     }
 
 
