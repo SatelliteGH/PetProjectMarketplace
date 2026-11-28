@@ -1,15 +1,49 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Infrastructure.Persistence;
+using PetProject.API.Observability;
 
 namespace PetProject.API.Features.Orders.ConfirmOrderItem;
 
-public sealed class ConfirmOrderItemHandler(AppDbContext dbContext)
+public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
+                                                   ILogger<ConfirmOrderItemHandler> logger)
 {
     public async Task<ConfirmOrderItemResponse> Handle(int orderItemId,
                                                        int sellerId,
                                                        CancellationToken cancellationToken)
+    {
+        using Activity? activity = Telemetry.ActivitySource.StartActivity(OrderMetrics.ConfirmItem.ActivityName);
+        activity?.SetTag("user.id", sellerId);
+        activity?.SetTag("order_item.id", orderItemId);
+
+        try
+        {
+            ConfirmOrderItemResponse response = await ConfirmCore(orderItemId, sellerId, activity, cancellationToken);
+
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
+            return response;
+        }
+        catch (Exception exception)
+        {
+            string? reason = FailureReasonFor(exception);
+
+            if (reason is not null)
+                OrderMetrics.RecordOperationFailed(reason);
+
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            throw;
+        }
+    }
+
+
+    private async Task<ConfirmOrderItemResponse> ConfirmCore(int orderItemId,
+                                                             int sellerId,
+                                                             Activity? activity,
+                                                             CancellationToken cancellationToken)
     {
         OrderItem? orderItem = await dbContext.OrderItems
                                               .AsNoTracking()
@@ -21,8 +55,14 @@ public sealed class ConfirmOrderItemHandler(AppDbContext dbContext)
         if (orderItem is null)
             throw new OrderItemNotFoundException();
 
+        activity?.SetTag("order.id", orderItem.OrderId);
+
         if (orderItem.Status == OrderStatus.Confirmed)
+        {
+            LogConfirmationAlreadyApplied(orderItem.OrderId, orderItem.Id);
+
             return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, orderItem.Status);
+        }
 
         if (orderItem.Status != OrderStatus.Pending)
             throw new InvalidOrderItemStatusTransitionException(orderItem.Status, OrderStatus.Confirmed);
@@ -42,9 +82,32 @@ public sealed class ConfirmOrderItemHandler(AppDbContext dbContext)
 
             if (currentStatus != OrderStatus.Confirmed)
                 throw new InvalidOrderItemStatusTransitionException(currentStatus, OrderStatus.Confirmed);
+
+            LogConfirmationAlreadyApplied(orderItem.OrderId, orderItem.Id);
+
+            return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, OrderStatus.Confirmed);
         }
 
+        OrderMetrics.ItemsConfirmed.Add(1);
+        LogOrderItemConfirmed(orderItem.OrderId, orderItem.Id, sellerId);
 
         return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, OrderStatus.Confirmed);
     }
+
+
+    private static string? FailureReasonFor(Exception exception) => exception switch
+    {
+        OrderItemNotFoundException => OrderMetrics.FailureReasons.OrderItemNotFound,
+        InvalidOrderItemStatusTransitionException => OrderMetrics.FailureReasons.InvalidStatusTransition,
+        _ => null,
+    };
+
+
+    [LoggerMessage(LogLevel.Information, "Order item {OrderItemId} of order {OrderId} confirmed by seller {SellerId}.")]
+    partial void LogOrderItemConfirmed(int orderId, int orderItemId, int sellerId);
+
+
+    [LoggerMessage(LogLevel.Information,
+                   "Confirmation of order item {OrderItemId} of order {OrderId} was already applied.")]
+    partial void LogConfirmationAlreadyApplied(int orderId, int orderItemId);
 }

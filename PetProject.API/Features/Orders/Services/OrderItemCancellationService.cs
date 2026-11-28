@@ -1,8 +1,11 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Infrastructure.Persistence;
+using PetProject.API.Observability;
 
 namespace PetProject.API.Features.Orders.Services;
 
@@ -13,8 +16,39 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
     /// <inheritdoc />
     public async Task<OrderStatus> CancelAsync(CancelableOrderItem orderItem, CancellationToken cancellationToken)
     {
+        using Activity? activity = Telemetry.ActivitySource.StartActivity(OrderMetrics.CancelItem.ActivityName);
+        activity?.SetTag("order.id", orderItem.OrderId);
+        activity?.SetTag("order_item.id", orderItem.Id);
+
+        try
+        {
+            OrderStatus status = await CancelCore(orderItem, activity, cancellationToken);
+
+            activity?.SetStatus(ActivityStatusCode.Ok);
+
+            return status;
+        }
+        catch (Exception exception)
+        {
+            if (exception is InvalidOrderItemStatusTransitionException)
+                OrderMetrics.RecordOperationFailed(OrderMetrics.FailureReasons.InvalidStatusTransition);
+
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
+            throw;
+        }
+    }
+
+
+    private async Task<OrderStatus> CancelCore(CancelableOrderItem orderItem,
+                                               Activity? activity,
+                                               CancellationToken cancellationToken)
+    {
         if (orderItem.Status == OrderStatus.Cancelled)
+        {
+            LogCancellationAlreadyApplied(orderItem.OrderId, orderItem.Id);
+
             return OrderStatus.Cancelled;
+        }
 
         if (orderItem.Status != OrderStatus.Pending)
             throw new InvalidOrderItemStatusTransitionException(orderItem.Status, OrderStatus.Cancelled);
@@ -37,12 +71,18 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
                                                        .SingleAsync(cancellationToken);
 
             if (currentStatus == OrderStatus.Cancelled)
+            {
+                LogCancellationAlreadyApplied(orderItem.OrderId, orderItem.Id);
+
                 return OrderStatus.Cancelled;
+            }
 
             throw new InvalidOrderItemStatusTransitionException(currentStatus, OrderStatus.Cancelled);
         }
 
-        if (orderItem.ProductId.HasValue)
+        bool stockReleased = orderItem.ProductId.HasValue;
+
+        if (stockReleased)
         {
             await dbContext.Products
                            .Where(product => product.Id == orderItem.ProductId)
@@ -57,8 +97,21 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
 
         await transaction.CommitAsync(cancellationToken);
 
+        OrderMetrics.ItemsCancelled.Add(1);
+        activity?.SetTag("stock.released", stockReleased);
+        LogOrderItemCancelled(orderItem.OrderId, orderItem.Id, orderItem.Quantity, stockReleased);
+
         return OrderStatus.Cancelled;
     }
+
+
+    [LoggerMessage(LogLevel.Information,
+                   "Order item {OrderItemId} of order {OrderId} cancelled, stock released: {StockReleased}, quantity: {Quantity}.")]
+    partial void LogOrderItemCancelled(int orderId, int orderItemId, int quantity, bool stockReleased);
+
+
+    [LoggerMessage(LogLevel.Information, "Cancellation of order item {OrderItemId} of order {OrderId} was already applied.")]
+    partial void LogCancellationAlreadyApplied(int orderId, int orderItemId);
 
 
     [LoggerMessage(LogLevel.Warning, "Stock was not released for order item {OrderItemId}: product is missing.")]

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Features.Orders.Services;
 using PetProject.API.Infrastructure.Persistence;
 
@@ -24,7 +25,10 @@ public sealed class CancelOrderItemHandler(AppDbContext dbContext,
                                                         .SingleOrDefaultAsync(cancellationToken);
 
         if (orderItem is null)
+        {
+            OrderMetrics.RecordOperationFailed(OrderMetrics.FailureReasons.OrderItemNotFound);
             throw new OrderItemNotFoundException();
+        }
 
         OrderStatus status = await cancellationService.CancelAsync(orderItem, cancellationToken);
 
