@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <title>Order hub dev client</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 2rem; max-width: 60rem; }
+        button { margin: 0 .5rem .5rem 0; padding: .4rem .8rem; }
+        #log { background: #111; color: #d6ffd6; padding: 1rem; height: 24rem; overflow: auto; white-space: pre-wrap; }
+        .hint { color: #555; }
+    </style>
+</head>
+<body>
+<h1>Order hub dev client</h1>
+<p class="hint">
+    Development only. Log in via <code>/dev/auth</code>, then connect with
+    <code>accessTokenFactory</code>. The token travels in the <code>access_token</code> query parameter.
+</p>
+
+<div>
+    <button onclick="login('Buyer')">Login as buyer</button>
+    <button onclick="login('Seller')">Login as seller</button>
+    <button onclick="connect(true)">Connect with token</button>
+    <button onclick="connect(false)">Connect without token</button>
+    <button onclick="disconnect()">Disconnect</button>
+</div>
+
+<pre id="log"></pre>
+
+<script src="https://cdn.jsdelivr.net/npm/@microsoft/signalr@8.0.7/dist/browser/signalr.min.js"></script>
+<script>
+    let accessToken = null;
+    let connection = null;
+
+    function log(message) {
+        const logElement = document.getElementById('log');
+        const time = new Date().toLocaleTimeString();
+        logElement.textContent += `[${time}] ${message}\n`;
+        logElement.scrollTop = logElement.scrollHeight;
+    }
+
+    async function login(role) {
+        const response = await fetch(`/dev/auth/login-as/${role}`, { method: 'POST' });
+
+        if (!response.ok) {
+            log(`login as ${role} failed: ${response.status}`);
+            return;
+        }
+
+        const body = await response.json();
+        accessToken = body.accessToken;
+        log(`logged in as ${role}`);
+    }
+
+    async function connect(withToken) {
+        await disconnect();
+
+        const options = withToken && accessToken ? { accessTokenFactory: () => accessToken } : {};
+
+        connection = new signalR.HubConnectionBuilder()
+            .withUrl('/hubs/orders', options)
+            .withAutomaticReconnect()
+            .configureLogging(signalR.LogLevel.Information)
+            .build();
+
+        connection.on('OrderItemsCreated', payload => log(`OrderItemsCreated: ${JSON.stringify(payload)}`));
+        connection.onreconnecting(error => log(`reconnecting: ${error}`));
+        connection.onreconnected(connectionId => log(`reconnected: ${connectionId}`));
+        connection.onclose(error => log(`closed: ${error ?? 'no error'}`));
+
+        try {
+            await connection.start();
+            log('connected');
+        } catch (error) {
+            log(`connect failed: ${error}`);
+        }
+    }
+
+    async function disconnect() {
+        if (!connection) return;
+
+        await connection.stop();
+        connection = null;
+        log('disconnected');
+    }
+</script>
+</body>
+</html>

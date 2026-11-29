@@ -1,3 +1,4 @@
+using PetProject.API.Common;
 using PetProject.API.Features.Orders.CancelOrderItem;
 using PetProject.API.Features.Orders.ConfirmOrderItem;
 using PetProject.API.Features.Orders.CreateOrder;
@@ -37,7 +38,7 @@ public static class OrdersModule
         app.MapConfirmOrderItemEndpoint();
         app.MapCancelOrderItemEndpoint();
         app.MapSellerCancelOrderItemEndpoint();
-        app.MapHub<OrderHub>("/hubs/orders");
+        app.MapHub<OrderHub>(ApiRoutes.OrderHub);
 
         return app;
     }

@@ -2,6 +2,7 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
+using PetProject.API.Common;
 
 namespace PetProject.API.Infrastructure.Authentication;
 
@@ -45,6 +46,19 @@ public static class AuthenticationExtensions
 
                          ValidateLifetime = true,
                          ClockSkew = TimeSpan.FromSeconds(30)
+                     };
+
+                     jwtBearerOptions.Events = new JwtBearerEvents
+                     {
+                         OnMessageReceived = context =>
+                         {
+                             string? accessToken = SignalRAccessToken.FromQuery(context.Request, ApiRoutes.OrderHub);
+
+                             if (accessToken is not null)
+                                 context.Token = accessToken;
+
+                             return Task.CompletedTask;
+                         }
                      };
                  });
         return services;
