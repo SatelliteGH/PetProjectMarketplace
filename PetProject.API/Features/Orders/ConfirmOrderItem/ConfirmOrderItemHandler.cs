@@ -3,12 +3,14 @@ using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Orders;
 using PetProject.API.Features.Orders.Observability;
+using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.API.Observability;
 
 namespace PetProject.API.Features.Orders.ConfirmOrderItem;
 
 public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
+                                                   IOrderRealtimeNotifier orderRealtimeNotifier,
                                                    ILogger<ConfirmOrderItemHandler> logger)
 {
     public async Task<ConfirmOrderItemResponse> Handle(int orderItemId,
@@ -91,7 +93,31 @@ public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
         OrderMetrics.ItemsConfirmed.Add(1);
         LogOrderItemConfirmed(orderItem.OrderId, orderItem.Id, sellerId);
 
+        int buyerId = await dbContext.Orders
+                                     .Where(order => order.Id == orderItem.OrderId)
+                                     .Select(order => order.BuyerId)
+                                     .SingleAsync(cancellationToken);
+
+        await NotifyBuyerSafelyAsync(buyerId, orderItem.OrderId, orderItem.Id);
+
         return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, OrderStatus.Confirmed);
+    }
+
+
+    private async Task NotifyBuyerSafelyAsync(int buyerId, int orderId, int orderItemId)
+    {
+        try
+        {
+            await orderRealtimeNotifier.NotifyBuyerAboutConfirmedItemAsync(buyerId,
+                                                                           orderId,
+                                                                           orderItemId,
+                                                                           CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            LogBuyerNotificationFailed(exception, orderItemId);
+            OrderMetrics.RecordOperationFailed(OrderMetrics.FailureReasons.NotificationFailed);
+        }
     }
 
 
@@ -110,4 +136,8 @@ public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
     [LoggerMessage(LogLevel.Information,
                    "Confirmation of order item {OrderItemId} of order {OrderId} was already applied.")]
     partial void LogConfirmationAlreadyApplied(int orderId, int orderItemId);
+
+
+    [LoggerMessage(LogLevel.Warning, "Failed to notify buyer about confirmation of order item {OrderItemId}.")]
+    partial void LogBuyerNotificationFailed(Exception exception, int orderItemId);
 }

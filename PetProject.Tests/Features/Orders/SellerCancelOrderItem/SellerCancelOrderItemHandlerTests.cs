@@ -6,6 +6,7 @@ using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Orders.CancelOrderItem;
+using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Orders.SellerCancelOrderItem;
 using PetProject.API.Features.Orders.Services;
 using PetProject.API.Infrastructure.Persistence;
@@ -20,8 +21,11 @@ public sealed class SellerCancelOrderItemHandlerTests
     private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private SellerCancelOrderItemHandler _sut = null!;
+    private IOrderRealtimeNotifier _notifier = null!;
     private readonly ILogger<OrderItemCancellationService> _logger =
         Substitute.For<ILogger<OrderItemCancellationService>>();
+    private readonly ILogger<SellerCancelOrderItemHandler> _handlerLogger =
+        Substitute.For<ILogger<SellerCancelOrderItemHandler>>();
 
 
     [SetUp]
@@ -29,8 +33,11 @@ public sealed class SellerCancelOrderItemHandlerTests
     {
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
+        _notifier = Substitute.For<IOrderRealtimeNotifier>();
         _sut = new SellerCancelOrderItemHandler(_dbContext,
-                                                new OrderItemCancellationService(_dbContext, _logger));
+                                                new OrderItemCancellationService(_dbContext, _logger),
+                                                _notifier,
+                                                _handlerLogger);
     }
 
 

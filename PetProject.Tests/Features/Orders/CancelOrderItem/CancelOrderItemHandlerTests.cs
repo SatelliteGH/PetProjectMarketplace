@@ -6,6 +6,7 @@ using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Orders.CancelOrderItem;
+using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Orders.Services;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.Tests.Infrastructure;
@@ -19,8 +20,11 @@ public sealed class CancelOrderItemHandlerTests
     private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
     private CancelOrderItemHandler _sut = null!;
+    private IOrderRealtimeNotifier _notifier = null!;
     private readonly ILogger<OrderItemCancellationService> _logger =
         Substitute.For<ILogger<OrderItemCancellationService>>();
+    private readonly ILogger<CancelOrderItemHandler> _handlerLogger =
+        Substitute.For<ILogger<CancelOrderItemHandler>>();
 
 
     [SetUp]
@@ -28,7 +32,11 @@ public sealed class CancelOrderItemHandlerTests
     {
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
-        _sut = new CancelOrderItemHandler(_dbContext, new OrderItemCancellationService(_dbContext, _logger));
+        _notifier = Substitute.For<IOrderRealtimeNotifier>();
+        _sut = new CancelOrderItemHandler(_dbContext,
+                                          new OrderItemCancellationService(_dbContext, _logger),
+                                          _notifier,
+                                          _handlerLogger);
     }
 
 
@@ -169,10 +177,16 @@ public sealed class CancelOrderItemHandlerTests
         AsyncBarrier barrier = new(participantCount: 2);
 
         CancelOrderItemHandler firstHandler =
-            new(firstContext, new BarrierOrderItemCancellationService(new OrderItemCancellationService(firstContext, _logger), barrier));
+            new(firstContext,
+                new BarrierOrderItemCancellationService(new OrderItemCancellationService(firstContext, _logger), barrier),
+                _notifier,
+                _handlerLogger);
 
         CancelOrderItemHandler secondHandler =
-            new(secondContext, new BarrierOrderItemCancellationService(new OrderItemCancellationService(secondContext, _logger), barrier));
+            new(secondContext,
+                new BarrierOrderItemCancellationService(new OrderItemCancellationService(secondContext, _logger), barrier),
+                _notifier,
+                _handlerLogger);
 
         // Act
         CancelOrderItemResponse[] responses = await Task.WhenAll(firstHandler.Handle(item.Id, buyer.Id, CancellationToken.None),

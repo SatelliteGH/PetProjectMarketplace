@@ -64,6 +64,8 @@
             .build();
 
         connection.on('OrderItemsCreated', payload => log(`OrderItemsCreated: ${JSON.stringify(payload)}`));
+        connection.on('OrderItemConfirmed', payload => log(`OrderItemConfirmed: ${JSON.stringify(payload)}`));
+        connection.on('OrderItemCancelled', payload => log(`OrderItemCancelled: ${JSON.stringify(payload)}`));
         connection.onreconnecting(error => log(`reconnecting: ${error}`));
         connection.onreconnected(connectionId => log(`reconnected: ${connectionId}`));
         connection.onclose(error => log(`closed: ${error ?? 'no error'}`));
