@@ -79,6 +79,49 @@ public sealed class SellerCancelOrderItemHandlerTests
 
 
     [Test]
+    public async Task Handle_WhenItemBelongsToSeller_NotifiesBuyerAndSellerAboutCancellation()
+    {
+        // Arrange
+        (User seller, Order order, OrderItem item, _) =
+            await SeedOrderItemAsync(OrderStatus.Pending, stock: 7, quantity: 3);
+
+        // Act
+        await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        await _notifier.Received(1)
+                       .NotifyAboutCancelledItemAsync(order.BuyerId,
+                                                      seller.Id,
+                                                      order.Id,
+                                                      item.Id,
+                                                      Arg.Any<CancellationToken>());
+    }
+
+
+    [Test]
+    public async Task Handle_WhenNotificationFails_StillCancelsItem()
+    {
+        // Arrange
+        (User seller, _, OrderItem item, _) =
+            await SeedOrderItemAsync(OrderStatus.Pending, stock: 7, quantity: 3);
+
+        _notifier.NotifyAboutCancelledItemAsync(Arg.Any<int>(),
+                                                Arg.Any<int>(),
+                                                Arg.Any<int>(),
+                                                Arg.Any<int>(),
+                                                Arg.Any<CancellationToken>())
+                 .Returns(Task.FromException(new InvalidOperationException("SignalR is unavailable")));
+
+        // Act
+        CancelOrderItemResponse response = await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        Assert.That(response.Status, Is.EqualTo(OrderStatus.Cancelled));
+        Assert.That(await GetStatusAsync(item.Id), Is.EqualTo(OrderStatus.Cancelled));
+    }
+
+
+    [Test]
     public async Task Handle_WhenItemBelongsToAnotherSeller_ThrowsOrderItemNotFoundException()
     {
         // Arrange
@@ -97,6 +140,13 @@ public sealed class SellerCancelOrderItemHandlerTests
             Assert.That(status, Is.EqualTo(OrderStatus.Pending));
             Assert.That(stock, Is.EqualTo(7));
         });
+
+        await _notifier.DidNotReceive()
+                       .NotifyAboutCancelledItemAsync(Arg.Any<int>(),
+                                                      Arg.Any<int>(),
+                                                      Arg.Any<int>(),
+                                                      Arg.Any<int>(),
+                                                      Arg.Any<CancellationToken>());
     }
 
 

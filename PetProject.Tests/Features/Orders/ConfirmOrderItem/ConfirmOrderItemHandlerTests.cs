@@ -63,6 +63,68 @@ public sealed class ConfirmOrderItemHandlerTests
 
 
     [Test]
+    public async Task Handle_WhenItemIsPending_NotifiesBuyerAboutConfirmation()
+    {
+        // Arrange
+        (User buyer, User seller, Order order, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Pending);
+
+        // Act
+        await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        await _notifier.Received(1)
+                       .NotifyBuyerAboutConfirmedItemAsync(buyer.Id,
+                                                           order.Id,
+                                                           item.Id,
+                                                           Arg.Any<CancellationToken>());
+    }
+
+
+    [Test]
+    public async Task Handle_WhenItemIsAlreadyConfirmed_DoesNotNotifyBuyer()
+    {
+        // Arrange
+        (_, User seller, _, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Confirmed);
+
+        // Act
+        await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        await _notifier.DidNotReceive()
+                       .NotifyBuyerAboutConfirmedItemAsync(Arg.Any<int>(),
+                                                           Arg.Any<int>(),
+                                                           Arg.Any<int>(),
+                                                           Arg.Any<CancellationToken>());
+    }
+
+
+    [Test]
+    public async Task Handle_WhenNotificationFails_StillConfirmsItem()
+    {
+        // Arrange
+        (_, User seller, Order order, OrderItem item) = await SeedOrderItemAsync(OrderStatus.Pending);
+
+        _notifier.NotifyBuyerAboutConfirmedItemAsync(Arg.Any<int>(),
+                                                     Arg.Any<int>(),
+                                                     Arg.Any<int>(),
+                                                     Arg.Any<CancellationToken>())
+                 .Returns(Task.FromException(new InvalidOperationException("SignalR is unavailable")));
+
+        // Act
+        ConfirmOrderItemResponse response = await _sut.Handle(item.Id, seller.Id, CancellationToken.None);
+
+        // Assert
+        Assert.Multiple(() =>
+        {
+            Assert.That(response.OrderId, Is.EqualTo(order.Id));
+            Assert.That(response.Status, Is.EqualTo(OrderStatus.Confirmed));
+        });
+
+        Assert.That(await GetStatusAsync(item.Id), Is.EqualTo(OrderStatus.Confirmed));
+    }
+
+
+    [Test]
     public async Task Handle_WhenItemIsAlreadyConfirmed_ReturnsConfirmedWithoutChanges()
     {
         // Arrange
