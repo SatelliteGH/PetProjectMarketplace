@@ -17,19 +17,17 @@ public sealed partial class CancelOrderItemHandler(AppDbContext dbContext,
                                                       int buyerId,
                                                       CancellationToken cancellationToken)
     {
-        var orderItem = await dbContext.OrderItems
-                                       .Where(oi => oi.Id == orderItemId &&
-                                                    oi.Order.BuyerId == buyerId)
-                                       .Select(oi => new
-                                        {
-                                            CancelableOrderItem = new CancelableOrderItem(oi.Id,
-                                                                                          oi.OrderId,
-                                                                                          oi.Status,
-                                                                                          oi.ProductId,
-                                                                                          oi.Quantity),
-                                            SellerProfileId = (int?)oi.Product!.SellerProfileId
-                                        })
-                                       .SingleOrDefaultAsync(cancellationToken);
+        CancelableOrderItem? orderItem = await dbContext.OrderItems
+                                                        .Where(oi => oi.Id == orderItemId &&
+                                                                     oi.Order.BuyerId == buyerId)
+                                                        .Select(oi => new CancelableOrderItem(oi.Id,
+                                                                                              oi.OrderId,
+                                                                                              oi.Status,
+                                                                                              oi.ProductId,
+                                                                                              oi.Quantity,
+                                                                                              buyerId,
+                                                                                              SellerProfileId: oi.Product!.SellerProfileId))
+                                                        .SingleOrDefaultAsync(cancellationToken);
 
         if (orderItem is null)
         {
@@ -37,17 +35,17 @@ public sealed partial class CancelOrderItemHandler(AppDbContext dbContext,
             throw new OrderItemNotFoundException();
         }
 
-        OrderStatus status = await cancellationService.CancelAsync(orderItem.CancelableOrderItem, cancellationToken);
+        OrderStatus status = await cancellationService.CancelAsync(orderItem, cancellationToken);
 
         if (orderItem.SellerProfileId is int sellerId)
         {
             await NotifyAboutCancellationSafelyAsync(buyerId,
                                                      sellerId,
-                                                     orderItem.CancelableOrderItem.OrderId,
-                                                     orderItem.CancelableOrderItem.Id);
+                                                     orderItem.OrderId,
+                                                     orderItem.Id);
         }
 
-        return new CancelOrderItemResponse(orderItem.CancelableOrderItem.OrderId, orderItem.CancelableOrderItem.Id, status);
+        return new CancelOrderItemResponse(orderItem.OrderId, orderItem.Id, status);
     }
 
 

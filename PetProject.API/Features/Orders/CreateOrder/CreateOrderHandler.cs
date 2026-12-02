@@ -4,7 +4,9 @@ using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
 using PetProject.API.Domain.Carts;
 using PetProject.API.Domain.Exceptions;
+using PetProject.API.Domain.Notifications;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Infrastructure.Persistence;
@@ -15,7 +17,8 @@ namespace PetProject.API.Features.Orders.CreateOrder;
 public sealed partial class CreateOrderHandler(AppDbContext dbContext,
                                                TimeProvider timeProvider,
                                                IOrderRealtimeNotifier orderRealtimeNotifier,
-                                               ILogger<CreateOrderHandler> logger)
+                                               ILogger<CreateOrderHandler> logger,
+                                               IOrderNotificationWriter orderNotificationWriter)
 {
     public async Task<CreateOrderResult> Handle(int buyerId,
                                                 CreateOrderRequest request,
@@ -81,6 +84,20 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
 
         try
         {
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            foreach ((int sellerId, int[] orderItemIds) in GroupOrderItemIdsBySeller(order, cartItems))
+            {
+                foreach (int orderItemId in orderItemIds)
+                {
+                    await orderNotificationWriter.AddIfMissingAsync(sellerId,
+                                                                    OrderNotificationType.OrderItemsCreated,
+                                                                    order.Id,
+                                                                    orderItemId,
+                                                                    cancellationToken);
+                }
+            }
+
             await dbContext.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

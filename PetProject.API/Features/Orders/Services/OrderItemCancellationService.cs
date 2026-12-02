@@ -2,7 +2,9 @@ using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using PetProject.API.Domain.Exceptions;
+using PetProject.API.Domain.Notifications;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.API.Observability;
@@ -10,7 +12,8 @@ using PetProject.API.Observability;
 namespace PetProject.API.Features.Orders.Services;
 
 public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
-                                                         ILogger<OrderItemCancellationService> logger)
+                                                         ILogger<OrderItemCancellationService> logger,
+                                                         IOrderNotificationWriter orderNotificationWriter)
     : IOrderItemCancellationService
 {
     /// <inheritdoc />
@@ -112,6 +115,22 @@ public sealed partial class OrderItemCancellationService(AppDbContext dbContext,
             LogStockReleaseSkipped(orderItem.Id);
         }
 
+        if (orderItem.SellerProfileId is int sellerId)
+        {
+            await orderNotificationWriter.AddIfMissingAsync(sellerId,
+                                                            OrderNotificationType.OrderItemCancelled,
+                                                            orderItem.OrderId,
+                                                            orderItem.Id,
+                                                            cancellationToken);
+        }
+
+        await orderNotificationWriter.AddIfMissingAsync(orderItem.BuyerId,
+                                                        OrderNotificationType.OrderItemCancelled,
+                                                        orderItem.OrderId,
+                                                        orderItem.Id,
+                                                        cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
         RecordCancelled(activity, orderItem, stockReleased);

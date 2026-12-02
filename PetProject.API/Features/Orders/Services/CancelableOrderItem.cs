@@ -6,4 +6,6 @@ public sealed record CancelableOrderItem(int Id,
                                          int OrderId,
                                          OrderStatus Status,
                                          int? ProductId,
-                                         int Quantity);
+                                         int Quantity,
+                                         int BuyerId,
+                                         int? SellerProfileId = null);

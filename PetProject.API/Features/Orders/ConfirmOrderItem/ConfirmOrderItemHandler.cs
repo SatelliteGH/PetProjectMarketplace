@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using PetProject.API.Domain.Exceptions;
+using PetProject.API.Domain.Notifications;
 using PetProject.API.Domain.Orders;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Observability;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Infrastructure.Persistence;
@@ -10,8 +13,9 @@ using PetProject.API.Observability;
 namespace PetProject.API.Features.Orders.ConfirmOrderItem;
 
 public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
-                                                   IOrderRealtimeNotifier orderRealtimeNotifier,
-                                                   ILogger<ConfirmOrderItemHandler> logger)
+                                                    IOrderRealtimeNotifier orderRealtimeNotifier,
+                                                    ILogger<ConfirmOrderItemHandler> logger,
+                                                    IOrderNotificationWriter orderNotificationWriter)
 {
     public async Task<ConfirmOrderItemResponse> Handle(int orderItemId,
                                                        int sellerId,
@@ -69,6 +73,8 @@ public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
         if (orderItem.Status != OrderStatus.Pending)
             throw new InvalidOrderItemStatusTransitionException(orderItem.Status, OrderStatus.Confirmed);
 
+        await using IDbContextTransaction transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
         int affectedRows = await dbContext.OrderItems
                                           .Where(oi => oi.Id == orderItemId && oi.Status == OrderStatus.Pending)
                                           .ExecuteUpdateAsync(setters => setters.SetProperty(oi => oi.Status,
@@ -83,20 +89,33 @@ public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
                                                        .SingleAsync(cancellationToken);
 
             if (currentStatus != OrderStatus.Confirmed)
+            {
+                await transaction.RollbackAsync(cancellationToken);
                 throw new InvalidOrderItemStatusTransitionException(currentStatus, OrderStatus.Confirmed);
+            }
 
             LogConfirmationAlreadyApplied(orderItem.OrderId, orderItem.Id);
 
+            await transaction.RollbackAsync(cancellationToken);
             return new ConfirmOrderItemResponse(orderItem.OrderId, orderItem.Id, OrderStatus.Confirmed);
         }
-
-        OrderMetrics.ItemsConfirmed.Add(1);
-        LogOrderItemConfirmed(orderItem.OrderId, orderItem.Id, sellerId);
 
         int buyerId = await dbContext.Orders
                                      .Where(order => order.Id == orderItem.OrderId)
                                      .Select(order => order.BuyerId)
                                      .SingleAsync(cancellationToken);
+
+        await orderNotificationWriter.AddIfMissingAsync(buyerId,
+                                                        OrderNotificationType.OrderItemConfirmed,
+                                                        orderItem.OrderId,
+                                                        orderItem.Id,
+                                                        cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        OrderMetrics.ItemsConfirmed.Add(1);
+        LogOrderItemConfirmed(orderItem.OrderId, orderItem.Id, sellerId);
 
         await NotifyBuyerSafelyAsync(buyerId, orderItem.OrderId, orderItem.Id);
 
