@@ -76,6 +76,42 @@ namespace PetProject.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Notifications.OrderNotification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("OrderId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OrderItemId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset?>("ReadAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("RecipientId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Type")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecipientId", "ReadAt");
+
+                    b.HasIndex("RecipientId", "Type", "OrderId", "OrderItemId")
+                        .IsUnique();
+
+                    b.ToTable("OrderNotifications", (string)null);
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Orders.Order", b =>
                 {
                     b.Property<int>("Id")
@@ -368,6 +404,17 @@ namespace PetProject.API.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Notifications.OrderNotification", b =>
+                {
+                    b.HasOne("PetProject.API.Domain.Users.User", "Recipient")
+                        .WithMany("Notifications")
+                        .HasForeignKey("RecipientId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Recipient");
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Orders.Order", b =>
                 {
                     b.HasOne("PetProject.API.Domain.Users.User", "Buyer")
@@ -497,6 +544,8 @@ namespace PetProject.API.Migrations
             modelBuilder.Entity("PetProject.API.Domain.Users.User", b =>
                 {
                     b.Navigation("Carts");
+
+                    b.Navigation("Notifications");
 
                     b.Navigation("Orders");
 
