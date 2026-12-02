@@ -82,6 +82,10 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                        "Order not found",
                                        "The requested order does not exist."),
 
+            NotificationNotFoundException => (StatusCodes.Status404NotFound,
+                                              "Notification not found",
+                                              "The requested notification does not exist."),
+
             InvalidOrderItemStatusTransitionException transitionException => (StatusCodes.Status409Conflict,
                                                                               "Invalid order item status transition",
                                                                               $"Cannot change order item status from " +

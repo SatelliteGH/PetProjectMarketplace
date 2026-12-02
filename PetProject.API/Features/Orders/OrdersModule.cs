@@ -5,6 +5,9 @@ using PetProject.API.Features.Orders.CreateOrder;
 using PetProject.API.Features.Orders.GetOrder;
 using PetProject.API.Features.Orders.GetOrders;
 using PetProject.API.Features.Orders.GetSellerOrderItems;
+using PetProject.API.Features.Orders.Notifications;
+using PetProject.API.Features.Orders.Notifications.GetNotifications;
+using PetProject.API.Features.Orders.Notifications.MarkNotificationRead;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Orders.SellerCancelOrderItem;
 using PetProject.API.Features.Orders.Services;
@@ -22,8 +25,11 @@ public static class OrdersModule
         services.AddScoped<ConfirmOrderItemHandler>();
         services.AddScoped<CancelOrderItemHandler>();
         services.AddScoped<SellerCancelOrderItemHandler>();
+        services.AddScoped<GetOrderNotificationsHandler>();
+        services.AddScoped<MarkOrderNotificationReadHandler>();
         services.AddScoped<IOrderItemCancellationService, OrderItemCancellationService>();
         services.AddScoped<IOrderRealtimeNotifier, SignalROrderRealtimeNotifier>();
+        services.AddScoped<IOrderNotificationWriter, OrderNotificationWriter>();
 
         return services;
     }
@@ -38,6 +44,8 @@ public static class OrdersModule
         app.MapConfirmOrderItemEndpoint();
         app.MapCancelOrderItemEndpoint();
         app.MapSellerCancelOrderItemEndpoint();
+        app.MapGetNotificationsEndpoint();
+        app.MapMarkNotificationReadEndpoint();
         app.MapHub<OrderHub>(ApiRoutes.OrderHub);
 
         return app;

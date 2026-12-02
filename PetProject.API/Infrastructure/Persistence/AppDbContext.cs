@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Carts;
+using PetProject.API.Domain.Notifications;
 using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
@@ -31,6 +32,7 @@ public class AppDbContext : DbContext
     public DbSet<CartItem> CartItems => Set<CartItem>();
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
+    public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -69,6 +69,8 @@ public sealed class OrderItemNotFoundException : Exception;
 
 public sealed class OrderNotFoundException : Exception;
 
+public sealed class NotificationNotFoundException : Exception;
+
 public sealed class InvalidOrderItemStatusTransitionException(OrderStatus current, OrderStatus target) : Exception
 {
     public OrderStatus Current { get; } = current;
