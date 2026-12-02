@@ -4,6 +4,7 @@ using NSubstitute;
 using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Services;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.Tests.Infrastructure;
@@ -18,6 +19,8 @@ public sealed class OrderItemCancellationServiceTests
     private AppDbContext _dbContext = null!;
     private readonly ILogger<OrderItemCancellationService> _logger =
         Substitute.For<ILogger<OrderItemCancellationService>>();
+    private readonly IOrderNotificationWriter _orderNotificationWriter =
+        Substitute.For<IOrderNotificationWriter>();
 
 
     [SetUp]
@@ -42,8 +45,8 @@ public sealed class OrderItemCancellationServiceTests
         // Arrange
         (Order order, OrderItem item, Product product) = await SeedPendingOrderItemAsync(stock: 7, quantity: 3);
 
-        CancelableOrderItem staleSnapshot = new(item.Id, order.Id, OrderStatus.Pending, product.Id, item.Quantity);
-        OrderItemCancellationService sut = new(_dbContext, _logger);
+        CancelableOrderItem staleSnapshot = new(item.Id, order.Id, OrderStatus.Pending, product.Id, item.Quantity, order.BuyerId);
+        OrderItemCancellationService sut = new(_dbContext, _logger, _orderNotificationWriter);
 
         // Act
         OrderStatus first = await sut.CancelAsync(staleSnapshot, CancellationToken.None);

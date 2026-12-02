@@ -7,6 +7,7 @@ using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Orders.CreateOrder;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.Tests.Infrastructure;
@@ -22,6 +23,8 @@ public sealed class CreateOrderHandlerTests
     private CreateOrderHandler _sut = null!;
     private IOrderRealtimeNotifier _notifier = null!;
     private readonly ILogger<CreateOrderHandler> _logger = Substitute.For<ILogger<CreateOrderHandler>>();
+    private readonly IOrderNotificationWriter _orderNotificationWriter =
+        Substitute.For<IOrderNotificationWriter>();
 
 
     [SetUp]
@@ -30,7 +33,7 @@ public sealed class CreateOrderHandlerTests
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _notifier = Substitute.For<IOrderRealtimeNotifier>();
-        _sut = new CreateOrderHandler(_dbContext, TimeProvider.System, _notifier, _logger);
+        _sut = new CreateOrderHandler(_dbContext, TimeProvider.System, _notifier, _logger, _orderNotificationWriter);
     }
 
 
@@ -154,6 +157,7 @@ public sealed class CreateOrderHandlerTests
         Assert.That(await CountOrdersAsync(), Is.Zero);
     }
 
+
     [Test]
     public async Task Handle_WhenAnotherBuyerUsesSameKey_CreatesSeparateOrder()
     {
@@ -165,10 +169,10 @@ public sealed class CreateOrderHandlerTests
         Product product = await OrderTestData.SeedProductAsync(_dbContext, seller, category);
 
         Cart buyerCart = await OrderTestData.SeedCartAsync(_dbContext,
-                                                                buyer.Id,
-                                                                "Other",
-                                                                isDefault: true,
-                                                                (product, 3));
+                                                           buyer.Id,
+                                                           "Other",
+                                                           isDefault: true,
+                                                           (product, 3));
 
         Cart otherBuyerCart = await OrderTestData.SeedCartAsync(_dbContext,
                                                                 otherBuyer.Id,
@@ -218,16 +222,16 @@ public sealed class CreateOrderHandlerTests
 
         // The barrier sits in GetUtcNow: both handlers already passed the early idempotency
         // lookup and reserved stock, but neither has inserted the order yet.
-        CreateOrderHandler firstHandler = new(firstContext, new BarrierTimeProvider(barrier), _notifier, _logger);
-        CreateOrderHandler secondHandler = new(secondContext, new BarrierTimeProvider(barrier), _notifier, _logger);
+        CreateOrderHandler firstHandler = new(firstContext, new BarrierTimeProvider(barrier), _notifier, _logger, _orderNotificationWriter);
+        CreateOrderHandler secondHandler = new(secondContext, new BarrierTimeProvider(barrier), _notifier, _logger, _orderNotificationWriter);
 
         CreateOrderRequest firstRequest = new(firstCart.Id, [firstProduct.Id], OrderPaymentWay.WhenFormed, "Address");
         CreateOrderRequest secondRequest = new(secondCart.Id, [secondProduct.Id], OrderPaymentWay.WhenFormed, "Address");
 
         // Act
         CreateOrderResult[] results = await Task.WhenAll(
-            firstHandler.Handle(buyer.Id, firstRequest, "checkout-1", CancellationToken.None),
-            secondHandler.Handle(buyer.Id, secondRequest, "checkout-1", CancellationToken.None));
+                                                         firstHandler.Handle(buyer.Id, firstRequest, "checkout-1", CancellationToken.None),
+                                                         secondHandler.Handle(buyer.Id, secondRequest, "checkout-1", CancellationToken.None));
 
         // Assert
         Assert.Multiple(() =>

@@ -6,6 +6,7 @@ using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Orders.ConfirmOrderItem;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.Tests.Infrastructure;
@@ -21,7 +22,8 @@ public sealed class ConfirmOrderItemHandlerTests
     private ConfirmOrderItemHandler _sut = null!;
     private IOrderRealtimeNotifier _notifier = null!;
     private readonly ILogger<ConfirmOrderItemHandler> _logger = Substitute.For<ILogger<ConfirmOrderItemHandler>>();
-
+    private readonly IOrderNotificationWriter _orderNotificationWriter =
+        Substitute.For<IOrderNotificationWriter>();
 
     [SetUp]
     public async Task SetUp()
@@ -29,7 +31,7 @@ public sealed class ConfirmOrderItemHandlerTests
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
         _notifier = Substitute.For<IOrderRealtimeNotifier>();
-        _sut = new ConfirmOrderItemHandler(_dbContext, _notifier, _logger);
+        _sut = new ConfirmOrderItemHandler(_dbContext, _notifier, _logger, _orderNotificationWriter);
     }
 
 

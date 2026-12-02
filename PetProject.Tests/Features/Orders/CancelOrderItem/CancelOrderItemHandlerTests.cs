@@ -6,6 +6,7 @@ using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Orders.CancelOrderItem;
+using PetProject.API.Features.Orders.Notifications;
 using PetProject.API.Features.Orders.Realtime;
 using PetProject.API.Features.Orders.Services;
 using PetProject.API.Infrastructure.Persistence;
@@ -25,6 +26,8 @@ public sealed class CancelOrderItemHandlerTests
         Substitute.For<ILogger<OrderItemCancellationService>>();
     private readonly ILogger<CancelOrderItemHandler> _handlerLogger =
         Substitute.For<ILogger<CancelOrderItemHandler>>();
+    private readonly IOrderNotificationWriter _orderNotificationWriter =
+        Substitute.For<IOrderNotificationWriter>();
 
 
     [SetUp]
@@ -34,7 +37,7 @@ public sealed class CancelOrderItemHandlerTests
         _dbContext = _database.CreateContext();
         _notifier = Substitute.For<IOrderRealtimeNotifier>();
         _sut = new CancelOrderItemHandler(_dbContext,
-                                          new OrderItemCancellationService(_dbContext, _logger),
+                                          new OrderItemCancellationService(_dbContext, _logger, _orderNotificationWriter),
                                           _notifier,
                                           _handlerLogger);
     }
@@ -228,13 +231,13 @@ public sealed class CancelOrderItemHandlerTests
 
         CancelOrderItemHandler firstHandler =
             new(firstContext,
-                new BarrierOrderItemCancellationService(new OrderItemCancellationService(firstContext, _logger), barrier),
+                new BarrierOrderItemCancellationService(new OrderItemCancellationService(firstContext, _logger, _orderNotificationWriter), barrier),
                 _notifier,
                 _handlerLogger);
 
         CancelOrderItemHandler secondHandler =
             new(secondContext,
-                new BarrierOrderItemCancellationService(new OrderItemCancellationService(secondContext, _logger), barrier),
+                new BarrierOrderItemCancellationService(new OrderItemCancellationService(secondContext, _logger, _orderNotificationWriter), barrier),
                 _notifier,
                 _handlerLogger);
 
