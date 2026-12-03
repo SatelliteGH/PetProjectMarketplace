@@ -86,6 +86,10 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                               "Notification not found",
                                               "The requested notification does not exist."),
 
+            InvalidCursorException => (StatusCodes.Status400BadRequest,
+                                       "Invalid cursor",
+                                       "The pagination cursor is malformed."),
+
             InvalidOrderItemStatusTransitionException transitionException => (StatusCodes.Status409Conflict,
                                                                               "Invalid order item status transition",
                                                                               $"Cannot change order item status from " +
