@@ -3,6 +3,7 @@ using FluentValidation;
 using FluentValidation.Results;
 using PetProject.API.Common;
 using PetProject.API.Common.Extensions;
+using PetProject.API.Common.Pagination;
 
 namespace PetProject.API.Features.Orders.GetSellerOrderItems;
 
@@ -33,8 +34,8 @@ public static class GetSellerOrderItemsEndpoint
         if (!validationResult.IsValid)
             return Results.ValidationProblem(validationResult.ToDictionary());
 
-        IReadOnlyList<SellerOrderItemResponse> orderItems = await handler.Handle(userId, request, cancellationToken);
+        CursorPage<SellerOrderItemResponse> page = await handler.Handle(userId, request, cancellationToken);
 
-        return Results.Ok(orderItems);
+        return Results.Ok(page);
     }
 }
