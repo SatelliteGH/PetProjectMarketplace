@@ -9,6 +9,7 @@ public static class ProductsModule
 {
     public static IServiceCollection AddProductsModule(this IServiceCollection services)
     {
+        services.AddScoped<ProductCatalogQuery>();
         services.AddScoped<GetProductsHandler>();
         services.AddScoped<CreateProductHandler>();
         services.AddScoped<UpdateProductHandler>();

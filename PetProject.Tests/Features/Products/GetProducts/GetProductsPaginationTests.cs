@@ -23,7 +23,7 @@ public sealed class GetProductsPaginationTests
                                                 .Options;
 
         _dbContext = new AppDbContext(options);
-        _sut = new GetProductsHandler(_dbContext);
+        _sut = new GetProductsHandler(new ProductCatalogQuery(_dbContext));
     }
 
 

@@ -21,7 +21,7 @@ public sealed class GetProductsHandlerPaginationTests
     {
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
-        _sut = new GetProductsHandler(_dbContext);
+        _sut = new GetProductsHandler(new ProductCatalogQuery(_dbContext));
     }
 
 
