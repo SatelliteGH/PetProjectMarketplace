@@ -17,6 +17,8 @@ public class Product
 
     public bool IsPublished { get; set; }
 
+    public DateTimeOffset? PublishedAt { get; set; }
+
     public bool IsDeleted { get; set; }
 
     public int SellerProfileId { get; set; }

@@ -246,6 +246,9 @@ namespace PetProject.API.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)");
 
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("SellerProfileId")
                         .HasColumnType("integer");
 
@@ -257,6 +260,12 @@ namespace PetProject.API.Migrations
                     b.HasIndex("CategoryId");
 
                     b.HasIndex("SellerProfileId");
+
+                    b.HasIndex("IsPublished", "Name", "Id");
+
+                    b.HasIndex("IsPublished", "Price", "Id");
+
+                    b.HasIndex("IsPublished", "PublishedAt", "Id");
 
                     b.ToTable("Products", t =>
                         {

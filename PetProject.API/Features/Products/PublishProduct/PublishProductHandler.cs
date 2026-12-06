@@ -4,7 +4,9 @@ using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Products.PublishProduct;
 
-public partial class PublishProductHandler(AppDbContext dbContext, ILogger<PublishProductHandler> logger)
+public partial class PublishProductHandler(AppDbContext dbContext,
+                                           TimeProvider timeProvider,
+                                           ILogger<PublishProductHandler> logger)
 {
     public async Task Handle(int productId, int userIdValue, CancellationToken cancellationToken)
     {
@@ -24,6 +26,7 @@ public partial class PublishProductHandler(AppDbContext dbContext, ILogger<Publi
             throw new ProductOwnershipException();
 
         result.Product.IsPublished = true;
+        result.Product.PublishedAt = timeProvider.GetUtcNow();
         await dbContext.SaveChangesAsync(cancellationToken);
 
         LogProductPublishedSuccessfully(result.Product.Id);

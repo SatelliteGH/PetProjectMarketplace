@@ -28,6 +28,10 @@ public class ProductConfiguration : IEntityTypeConfiguration<Product>
             entity.Property(product => product.SellerProfileId)
                   .ValueGeneratedNever();
 
+            entity.HasIndex(product => new { product.IsPublished, product.PublishedAt, product.Id });
+            entity.HasIndex(product => new { product.IsPublished, product.Price, product.Id });
+            entity.HasIndex(product => new { product.IsPublished, product.Name, product.Id });
+
 
             entity.ToTable(table =>
             {
