@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using PetProject.API.Common.Pagination;
 using PetProject.API.Domain.Products;
 using PetProject.API.Domain.Users;
 using PetProject.API.Features.Products.GetProducts;
@@ -61,16 +62,16 @@ public sealed class GetProductsHandlerTests
         await _dbContext.SaveChangesAsync();
 
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest());
+        CursorPage<ProductResponse> page = await _sut.Handle(new GetProductsRequest());
 
         // Assert
-        Assert.That(result, Has.Count.EqualTo(1));
+        Assert.That(page.Items, Has.Count.EqualTo(1));
         Assert.Multiple(() =>
         {
-            Assert.That(result[0].Name, Is.EqualTo("Cat Food"));
-            Assert.That(result[0].Price, Is.EqualTo(25.50m));
-            Assert.That(result[0].CategoryName, Is.EqualTo("Food"));
-            Assert.That(result[0].StoreName, Is.EqualTo("Pet Store"));
+            Assert.That(page.Items[0].Name, Is.EqualTo("Cat Food"));
+            Assert.That(page.Items[0].Price, Is.EqualTo(25.50m));
+            Assert.That(page.Items[0].CategoryName, Is.EqualTo("Food"));
+            Assert.That(page.Items[0].StoreName, Is.EqualTo("Pet Store"));
         });
     }
 
@@ -79,10 +80,10 @@ public sealed class GetProductsHandlerTests
     public async Task Handle_WhenNoProductsExist_ReturnsEmptyList()
     {
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest());
+        CursorPage<ProductResponse> page = await _sut.Handle(new GetProductsRequest());
 
         // Assert
-        Assert.That(result, Is.Empty);
+        Assert.That(page.Items, Is.Empty);
     }
 
 
@@ -125,11 +126,11 @@ public sealed class GetProductsHandlerTests
         await _dbContext.SaveChangesAsync();
 
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(new GetProductsRequest());
+        CursorPage<ProductResponse> page = await _sut.Handle(new GetProductsRequest());
 
         // Assert
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].Name, Is.EqualTo("Published Food"));
+        Assert.That(page.Items, Has.Count.EqualTo(1));
+        Assert.That(page.Items[0].Name, Is.EqualTo("Published Food"));
     }
 
 
@@ -176,11 +177,11 @@ public sealed class GetProductsHandlerTests
         GetProductsRequest request = new(food.Id, null, null);
 
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(request);
+        CursorPage<ProductResponse> page = await _sut.Handle(request);
 
         // Assert
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].Name, Is.EqualTo("Cat Food"));
+        Assert.That(page.Items, Has.Count.EqualTo(1));
+        Assert.That(page.Items[0].Name, Is.EqualTo("Cat Food"));
     }
 
 
@@ -235,10 +236,10 @@ public sealed class GetProductsHandlerTests
         GetProductsRequest request = new(null, 10m, 50m);
 
         // Act
-        IReadOnlyList<ProductResponse> result = await _sut.Handle(request);
+        CursorPage<ProductResponse> page = await _sut.Handle(request);
 
         // Assert
-        Assert.That(result, Has.Count.EqualTo(1));
-        Assert.That(result[0].Name, Is.EqualTo("Medium Food"));
+        Assert.That(page.Items, Has.Count.EqualTo(1));
+        Assert.That(page.Items[0].Name, Is.EqualTo("Medium Food"));
     }
 }

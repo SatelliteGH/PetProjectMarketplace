@@ -2,6 +2,7 @@
 using FluentValidation.Results;
 using PetProject.API.Common;
 using PetProject.API.Common.Extensions;
+using PetProject.API.Common.Pagination;
 
 namespace PetProject.API.Features.Products.GetProducts;
 
@@ -27,8 +28,8 @@ public static class GetProductsEndpoint
             return Results.ValidationProblem(validationResult.ToDictionary());
         }
 
-        IReadOnlyList<ProductResponse> products = await handler.Handle(request, cancellationToken);
+        CursorPage<ProductResponse> page = await handler.Handle(request, cancellationToken);
 
-        return Results.Ok(products);
+        return Results.Ok(page);
     }
 }

@@ -1,4 +1,5 @@
 using FluentValidation;
+using PetProject.API.Common.Pagination;
 
 namespace PetProject.API.Features.Products.GetProducts;
 
@@ -28,5 +29,22 @@ public sealed class GetProductsRequestValidator : AbstractValidator<GetProductsR
                      !request.MaxPrice.HasValue ||
                      request.MinPrice.Value <= request.MaxPrice.Value)
            .WithMessage("MinPrice must be less than or equal to MaxPrice.");
+
+        RuleFor(request => request.SortBy)
+           .Must(sortBy => Enum.IsDefined(sortBy))
+           .WithMessage("Unknown product sort field.");
+
+        RuleFor(request => request.SortDirection)
+           .Must(direction => Enum.IsDefined(direction))
+           .WithMessage("Unknown sort direction.");
+
+        RuleFor(request => request.Cursor)
+           .NotEmpty()
+           .MaximumLength(512)
+           .When(request => request.Cursor is not null);
+
+        RuleFor(request => request.Limit)
+           .InclusiveBetween(1, CursorPagination.MaxLimit)
+           .WithMessage($"Limit must be between 1 and {CursorPagination.MaxLimit}.");
     }
 }
