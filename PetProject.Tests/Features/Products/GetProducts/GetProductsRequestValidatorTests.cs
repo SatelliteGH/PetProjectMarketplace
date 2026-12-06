@@ -91,4 +91,75 @@ public sealed class GetProductsRequestValidatorTests
 
         Assert.That(result.IsValid, Is.True);
     }
+
+    [Test]
+    public async Task Validate_WhenSortByIsUnknown_IsInvalid()
+    {
+        GetProductsRequest request = new(SortBy: (ProductSortField)999);
+
+        FluentValidation.Results.ValidationResult result =
+            await _sut.ValidateAsync(request);
+
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
+    public async Task Validate_WhenSortDirectionIsUnknown_IsInvalid()
+    {
+        GetProductsRequest request = new(SortDirection: (SortDirection)999);
+
+        FluentValidation.Results.ValidationResult result =
+            await _sut.ValidateAsync(request);
+
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [TestCase(0)]
+    [TestCase(-1)]
+    [TestCase(101)]
+    public async Task Validate_WhenLimitIsOutOfRange_IsInvalid(int limit)
+    {
+        GetProductsRequest request = new(Limit: limit);
+
+        FluentValidation.Results.ValidationResult result =
+            await _sut.ValidateAsync(request);
+
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
+    public async Task Validate_WhenCursorIsEmpty_IsInvalid()
+    {
+        GetProductsRequest request = new(Cursor: string.Empty);
+
+        FluentValidation.Results.ValidationResult result =
+            await _sut.ValidateAsync(request);
+
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
+    public async Task Validate_WhenCursorIsTooLong_IsInvalid()
+    {
+        GetProductsRequest request = new(Cursor: new string('a', 513));
+
+        FluentValidation.Results.ValidationResult result =
+            await _sut.ValidateAsync(request);
+
+        Assert.That(result.IsValid, Is.False);
+    }
+
+    [Test]
+    public async Task Validate_WhenSortAndPaginationAreValid_IsValid()
+    {
+        GetProductsRequest request = new(SortBy: ProductSortField.Price,
+                                        SortDirection: SortDirection.Asc,
+                                        Cursor: "cursor",
+                                        Limit: 50);
+
+        FluentValidation.Results.ValidationResult result =
+            await _sut.ValidateAsync(request);
+
+        Assert.That(result.IsValid, Is.True);
+    }
 }
