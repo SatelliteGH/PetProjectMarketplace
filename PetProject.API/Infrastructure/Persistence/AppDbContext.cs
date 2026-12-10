@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Carts;
+using PetProject.API.Domain.Chat;
 using PetProject.API.Domain.Notifications;
 using PetProject.API.Domain.Orders;
 using PetProject.API.Domain.Products;
@@ -33,6 +34,8 @@ public class AppDbContext : DbContext
     public DbSet<Order> Orders => Set<Order>();
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
     public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
+    public DbSet<Conversation> Conversations => Set<Conversation>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
 
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

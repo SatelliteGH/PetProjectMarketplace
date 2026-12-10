@@ -76,6 +76,82 @@ namespace PetProject.API.Migrations
                         });
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Chat.ChatMessage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<Guid?>("ClientMessageId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ConversationId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SenderId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderId");
+
+                    b.HasIndex("ConversationId", "CreatedAt", "Id");
+
+                    b.HasIndex("ConversationId", "SenderId", "ClientMessageId")
+                        .IsUnique()
+                        .HasFilter("\"ClientMessageId\" IS NOT NULL");
+
+                    b.ToTable("ChatMessages", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_ChatMessages_Body_NonEmpty", "length(trim(\"Body\")) > 0");
+                        });
+                });
+
+            modelBuilder.Entity("PetProject.API.Domain.Chat.Conversation", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BuyerId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset>("LastMessageAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("SellerProfileId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BuyerId", "LastMessageAt");
+
+                    b.HasIndex("BuyerId", "SellerProfileId")
+                        .IsUnique();
+
+                    b.HasIndex("SellerProfileId", "LastMessageAt");
+
+                    b.ToTable("Conversations", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_Conversations_BuyerId_SellerProfileId", "\"BuyerId\" <> \"SellerProfileId\"");
+                        });
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Notifications.OrderNotification", b =>
                 {
                     b.Property<int>("Id")
@@ -413,6 +489,44 @@ namespace PetProject.API.Migrations
                     b.Navigation("Product");
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Chat.ChatMessage", b =>
+                {
+                    b.HasOne("PetProject.API.Domain.Chat.Conversation", "Conversation")
+                        .WithMany("Messages")
+                        .HasForeignKey("ConversationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("PetProject.API.Domain.Users.User", "Sender")
+                        .WithMany("ChatMessages")
+                        .HasForeignKey("SenderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Conversation");
+
+                    b.Navigation("Sender");
+                });
+
+            modelBuilder.Entity("PetProject.API.Domain.Chat.Conversation", b =>
+                {
+                    b.HasOne("PetProject.API.Domain.Users.User", "Buyer")
+                        .WithMany("BuyerConversations")
+                        .HasForeignKey("BuyerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("PetProject.API.Domain.Users.SellerProfile", "SellerProfile")
+                        .WithMany("Conversations")
+                        .HasForeignKey("SellerProfileId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Buyer");
+
+                    b.Navigation("SellerProfile");
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Notifications.OrderNotification", b =>
                 {
                     b.HasOne("PetProject.API.Domain.Users.User", "Recipient")
@@ -518,6 +632,11 @@ namespace PetProject.API.Migrations
                     b.Navigation("Items");
                 });
 
+            modelBuilder.Entity("PetProject.API.Domain.Chat.Conversation", b =>
+                {
+                    b.Navigation("Messages");
+                });
+
             modelBuilder.Entity("PetProject.API.Domain.Orders.Order", b =>
                 {
                     b.Navigation("Items");
@@ -547,12 +666,18 @@ namespace PetProject.API.Migrations
 
             modelBuilder.Entity("PetProject.API.Domain.Users.SellerProfile", b =>
                 {
+                    b.Navigation("Conversations");
+
                     b.Navigation("Products");
                 });
 
             modelBuilder.Entity("PetProject.API.Domain.Users.User", b =>
                 {
+                    b.Navigation("BuyerConversations");
+
                     b.Navigation("Carts");
+
+                    b.Navigation("ChatMessages");
 
                     b.Navigation("Notifications");
 

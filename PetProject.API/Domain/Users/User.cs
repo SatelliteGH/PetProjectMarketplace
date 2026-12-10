@@ -1,4 +1,5 @@
 ﻿using PetProject.API.Domain.Carts;
+using PetProject.API.Domain.Chat;
 using PetProject.API.Domain.Notifications;
 using PetProject.API.Domain.Orders;
 
@@ -29,4 +30,7 @@ public class User
     public ICollection<Order> Orders { get; set; } = new List<Order>();
 
     public ICollection<OrderNotification> Notifications { get; set; } = new List<OrderNotification>();
+
+    public ICollection<Conversation> BuyerConversations { get; set; } = new List<Conversation>();
+    public ICollection<ChatMessage> ChatMessages { get; set; } = new List<ChatMessage>();
 }
