@@ -9,4 +9,5 @@ public class ApiRouteTags
     public const string Notifications = "Notifications";
     public const string Authentication = "Authentication";
     public const string Users = "Users";
+    public const string Chat = "Chat";
 }

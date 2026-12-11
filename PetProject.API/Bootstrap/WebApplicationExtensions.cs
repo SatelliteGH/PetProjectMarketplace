@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.Extensions.Caching.Distributed;
 using PetProject.API.Features.Carts;
 using PetProject.API.Features.Categories;
+using PetProject.API.Features.Chat;
 using PetProject.API.Features.Orders;
 using PetProject.API.Features.Products;
 using PetProject.API.Features.Users;
@@ -18,6 +19,7 @@ public static class WebApplicationExtensions
         app.MapCartsModule();
         app.MapCategoriesModule();
         app.MapOrdersModule();
+        app.MapChatModule();
         app.MapUsersModule();
 
         // test

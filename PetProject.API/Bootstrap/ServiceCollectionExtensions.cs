@@ -1,6 +1,7 @@
 using FluentValidation;
 using PetProject.API.Features.Carts;
 using PetProject.API.Features.Categories;
+using PetProject.API.Features.Chat;
 using PetProject.API.Features.Orders;
 using PetProject.API.Features.Products;
 using PetProject.API.Features.Products.CreateProduct;
@@ -21,6 +22,7 @@ public static class ServiceCollectionExtensions
                 .AddCartsModule()
                 .AddCategoriesModule()
                 .AddOrdersModule()
+                .AddChatModule()
                 .AddUsersModule();
 
         return services;

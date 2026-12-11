@@ -86,6 +86,18 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                               "Notification not found",
                                               "The requested notification does not exist."),
 
+            ConversationNotFoundException => (StatusCodes.Status404NotFound,
+                                               "Conversation not found",
+                                               "The requested conversation does not exist."),
+
+            ChatSellerNotFoundException => (StatusCodes.Status404NotFound,
+                                            "Seller not found",
+                                            "The requested seller does not exist."),
+
+            SelfConversationNotAllowedException => (StatusCodes.Status400BadRequest,
+                                                    "Self conversation not allowed",
+                                                    "You cannot create a conversation with yourself."),
+
             InvalidCursorException => (StatusCodes.Status400BadRequest,
                                        "Invalid cursor",
                                        "The pagination cursor is malformed."),

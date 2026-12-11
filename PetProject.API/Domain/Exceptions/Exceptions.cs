@@ -71,6 +71,12 @@ public sealed class OrderNotFoundException : Exception;
 
 public sealed class NotificationNotFoundException : Exception;
 
+public sealed class ConversationNotFoundException : Exception;
+
+public sealed class ChatSellerNotFoundException : Exception;
+
+public sealed class SelfConversationNotAllowedException : Exception;
+
 public sealed class InvalidCursorException : Exception;
 
 public sealed class InvalidOrderItemStatusTransitionException(OrderStatus current, OrderStatus target) : Exception
