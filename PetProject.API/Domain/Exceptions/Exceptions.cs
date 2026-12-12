@@ -8,6 +8,8 @@ public class SellerProfileNotFoundException : Exception;
 
 public sealed class UserAlreadyExistsException : Exception;
 
+public sealed class UserNotFoundException : Exception;
+
 public sealed class RegistrationRoleNotAllowedException : Exception;
 
 public sealed class RegistrationRoleNotFoundException(string roleName)

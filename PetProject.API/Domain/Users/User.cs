@@ -18,6 +18,8 @@ public class User
 
     public string Email { get; set; } = string.Empty;
 
+    public string DisplayName { get; set; } = $"User-{Guid.NewGuid():N}";
+
     public string PasswordHash { get; set; } = string.Empty;
 
     public int RoleId { get; set; }

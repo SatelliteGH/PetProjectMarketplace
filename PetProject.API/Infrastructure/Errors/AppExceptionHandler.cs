@@ -116,6 +116,10 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                            "User already exists",
                                            "A user with this email already exists."),
 
+            UserNotFoundException => (StatusCodes.Status404NotFound,
+                                      "User not found",
+                                      "The requested user does not exist."),
+
             InvalidCredentialsException => (StatusCodes.Status401Unauthorized,
                                             "Invalid credentials",
                                             "Email or password is incorrect."),

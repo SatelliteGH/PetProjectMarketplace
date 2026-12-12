@@ -17,6 +17,10 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
                   .HasMaxLength(254)
                   .IsRequired();
 
+            entity.Property(user => user.DisplayName)
+                  .HasMaxLength(50)
+                  .IsRequired();
+
             entity.Property(user => user.PasswordHash)
                   .HasMaxLength(512)
                   .IsRequired();
