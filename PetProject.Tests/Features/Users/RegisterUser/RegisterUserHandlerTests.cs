@@ -59,6 +59,7 @@ public sealed class RegisterUserHandlerTests
         // Assert
         User? user = await _dbContext.Users
                                      .Include(user => user.SellerProfile)
+                                     .Include(user => user.Role)
                                      .SingleOrDefaultAsync(user => user.Id == userId);
 
         Assert.That(userId, Is.GreaterThan(0));
@@ -66,6 +67,7 @@ public sealed class RegisterUserHandlerTests
         Assert.Multiple(() =>
         {
             Assert.That(user!.Email, Is.EqualTo("buyer@example.com"));
+            Assert.That(user.DisplayName, Does.Match("^User-[0-9a-f]{32}$"));
             Assert.That(user.Role, Is.Not.Null);
             Assert.That(user.Role.Name, Is.EqualTo("Buyer"));
             Assert.That(user.SellerProfile, Is.Null);
