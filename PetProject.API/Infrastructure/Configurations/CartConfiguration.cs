@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PetProject.API.Domain.Carts;
+using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Infrastructure.Configurations;
 
@@ -24,7 +25,7 @@ public class CartConfiguration : IEntityTypeConfiguration<Cart>
         builder.HasIndex(cart => new { cart.IsDefault, cart.BuyerId })
                .IsUnique()
                .HasFilter("\"IsDefault\" = TRUE")
-               .HasDatabaseName("UX_Carts_BuyerId_Default");
+               .HasDatabaseName(ConstraintNames.Cart.Default);
 
         builder.HasOne(cart => cart.Buyer)
                .WithMany(user => user.Carts)

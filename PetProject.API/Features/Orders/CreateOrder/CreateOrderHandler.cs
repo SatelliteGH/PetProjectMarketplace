@@ -106,7 +106,7 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
             throw new CartModifiedConcurrentlyException();
         }
         catch (DbUpdateException exception) when (idempotencyKey is not null &&
-                                                  exception.IsUniqueViolation(ConstraintNames.OrderIdempotencyKeyIndex))
+                                                  exception.IsUniqueViolation(ConstraintNames.Order.IdempotencyKey))
         {
             await transaction.RollbackAsync(CancellationToken.None);
             dbContext.ChangeTracker.Clear();

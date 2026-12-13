@@ -31,7 +31,7 @@ public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
         builder.HasIndex(m => new { m.ConversationId, m.SenderId, m.ClientMessageId })
                .IsUnique()
                .HasFilter("\"ClientMessageId\" IS NOT NULL")
-               .HasDatabaseName(ConstraintNames.ChatMessageClientMessageIdIndex);
+               .HasDatabaseName(ConstraintNames.ChatMessage.ClientMessageId);
 
         builder.HasOne(m => m.Conversation)
                .WithMany(c => c.Messages)

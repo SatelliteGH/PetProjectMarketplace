@@ -15,6 +15,7 @@ public sealed class RoleConfiguration : IEntityTypeConfiguration<Role>
                .IsRequired();
 
         builder.HasIndex(role => role.Name)
-               .IsUnique();
+               .IsUnique()
+               .HasDatabaseName(ConstraintNames.Role.Name);
     }
 }

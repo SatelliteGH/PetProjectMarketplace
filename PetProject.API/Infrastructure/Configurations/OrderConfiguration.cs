@@ -26,7 +26,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(o => new { o.BuyerId, o.IdempotencyKey })
                .IsUnique()
                .HasFilter("\"IdempotencyKey\" IS NOT NULL")
-               .HasDatabaseName(ConstraintNames.OrderIdempotencyKeyIndex);
+               .HasDatabaseName(ConstraintNames.Order.IdempotencyKey);
 
         builder.HasOne(o => o.Buyer)
                .WithMany(u => u.Orders)

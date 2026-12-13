@@ -45,7 +45,7 @@ public sealed class CreateConversationHandler(AppDbContext dbContext, TimeProvid
 
             return new CreateConversationResult(ToResponse(newConversation), true);
         }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation(ConstraintNames.ConversationBuyerSellerIndex))
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(ConstraintNames.Conversation.BuyerSeller))
         {
             dbContext.ChangeTracker.Clear();
 

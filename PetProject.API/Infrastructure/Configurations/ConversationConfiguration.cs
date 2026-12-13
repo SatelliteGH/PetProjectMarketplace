@@ -30,7 +30,7 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
 
         builder.HasIndex(c => new {c.BuyerId, c.SellerProfileId})
                .IsUnique()
-               .HasDatabaseName(ConstraintNames.ConversationBuyerSellerIndex);
+               .HasDatabaseName(ConstraintNames.Conversation.BuyerSeller);
 
         builder.HasIndex(c => new { c.BuyerId, c.LastMessageAt });
 

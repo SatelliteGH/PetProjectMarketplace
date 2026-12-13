@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PetProject.API.Domain.Users;
+using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Infrastructure.Configurations;
 
@@ -11,7 +12,8 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             entity.HasKey(user => user.Id);
 
             entity.HasIndex(user => user.Email)
-                  .IsUnique();
+                  .IsUnique()
+                  .HasDatabaseName(ConstraintNames.User.Email);
 
             entity.Property(user => user.Email)
                   .HasMaxLength(254)

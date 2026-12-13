@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PetProject.API.Domain.Notifications;
+using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Infrastructure.Configurations;
 
@@ -31,7 +32,8 @@ public class OrderNotificationConfiguration : IEntityTypeConfiguration<OrderNoti
                           notification.OrderId,
                           notification.OrderItemId
                       })
-               .IsUnique();
+               .IsUnique()
+               .HasDatabaseName(ConstraintNames.OrderNotification.RecipientOrderItem);
 
         builder.HasIndex(notification => new { notification.RecipientId, notification.ReadAt });
 

@@ -15,7 +15,8 @@ public sealed class PermissionConfiguration : IEntityTypeConfiguration<Permissio
                .IsRequired();
 
         builder.HasIndex(permission => permission.Code)
-               .IsUnique();
+               .IsUnique()
+               .HasDatabaseName(ConstraintNames.Permission.Code);
 
         builder.Property(permission => permission.Description)
                .HasMaxLength(500)
