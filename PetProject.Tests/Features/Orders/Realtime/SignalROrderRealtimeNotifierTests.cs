@@ -38,7 +38,7 @@ public sealed class SignalROrderRealtimeNotifierTests
         };
 
         // Act
-        await _sut.NotifySellersAsync(7, orderItemIdsBySeller, CancellationToken.None);
+        await _sut.NotifySellersAsync(7, orderItemIdsBySeller);
 
         // Assert
         _clients.Received(1).User("42");
@@ -58,7 +58,7 @@ public sealed class SignalROrderRealtimeNotifierTests
     public async Task NotifyBuyerAboutConfirmedItemAsync_WhenCalled_SendsConfirmedNotificationToBuyer()
     {
         // Act
-        await _sut.NotifyBuyerAboutConfirmedItemAsync(5, 7, 11, CancellationToken.None);
+        await _sut.NotifyBuyerAboutConfirmedItemAsync(5, 7, 11);
 
         // Assert
         _clients.Received(1).User("5");
@@ -72,7 +72,7 @@ public sealed class SignalROrderRealtimeNotifierTests
     public async Task NotifyAboutCancelledItemAsync_WhenCalled_SendsCancelledNotificationToBuyerAndSeller()
     {
         // Act
-        await _sut.NotifyAboutCancelledItemAsync(5, 42, 7, 11, CancellationToken.None);
+        await _sut.NotifyAboutCancelledItemAsync(5, 42, 7, 11);
 
         // Assert
         _clients.Received(1).User("5");

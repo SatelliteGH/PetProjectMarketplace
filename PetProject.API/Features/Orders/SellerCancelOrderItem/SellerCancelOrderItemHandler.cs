@@ -58,8 +58,7 @@ public sealed partial class SellerCancelOrderItemHandler(AppDbContext dbContext,
             await orderRealtimeNotifier.NotifyAboutCancelledItemAsync(buyerId,
                                                                       sellerId,
                                                                       orderId,
-                                                                      orderItemId,
-                                                                      CancellationToken.None);
+                                                                      orderItemId);
         }
         catch (Exception exception)
         {

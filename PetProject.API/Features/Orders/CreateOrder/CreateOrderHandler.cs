@@ -163,7 +163,7 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
 
         try
         {
-            await orderRealtimeNotifier.NotifySellersAsync(order.Id, orderItemIdsBySeller, CancellationToken.None);
+            await orderRealtimeNotifier.NotifySellersAsync(order.Id, orderItemIdsBySeller);
         }
         catch (Exception exception)
         {

@@ -94,8 +94,7 @@ public sealed class CreateOrderHandlerTests
         await _notifier.Received(1)
                        .NotifySellersAsync(orderId,
                                            Arg.Is<IReadOnlyDictionary<int, int[]>>(map => map.Count == 1 &&
-                                                                                          ContainsSingleItem(map, seller.Id, orderItem.Id)),
-                                           Arg.Any<CancellationToken>());
+                                                                                          ContainsSingleItem(map, seller.Id, orderItem.Id)));
     }
 
 
@@ -128,8 +127,7 @@ public sealed class CreateOrderHandlerTests
 
         await _notifier.Received(1)
                        .NotifySellersAsync(first.OrderId,
-                                           Arg.Any<IReadOnlyDictionary<int, int[]>>(),
-                                           Arg.Any<CancellationToken>());
+                                           Arg.Any<IReadOnlyDictionary<int, int[]>>());
     }
 
 
@@ -253,8 +251,7 @@ public sealed class CreateOrderHandlerTests
 
         await _notifier.Received(1)
                        .NotifySellersAsync(results[0].OrderId,
-                                           Arg.Any<IReadOnlyDictionary<int, int[]>>(),
-                                           Arg.Any<CancellationToken>());
+                                           Arg.Any<IReadOnlyDictionary<int, int[]>>());
     }
 
 
@@ -348,8 +345,7 @@ public sealed class CreateOrderHandlerTests
         Cart cart = await OrderTestData.SeedCartAsync(_dbContext, buyer.Id, "Main", isDefault: true, (product, 1));
 
         _notifier.NotifySellersAsync(Arg.Any<int>(),
-                                     Arg.Any<IReadOnlyDictionary<int, int[]>>(),
-                                     Arg.Any<CancellationToken>())
+                                     Arg.Any<IReadOnlyDictionary<int, int[]>>())
                  .Returns(Task.FromException(new InvalidOperationException("SignalR is unavailable")));
 
         CreateOrderRequest request = new(cart.Id, [product.Id], OrderPaymentWay.WhenOrderDelivered, "Address");
@@ -400,8 +396,7 @@ public sealed class CreateOrderHandlerTests
                                            Arg.Is<IReadOnlyDictionary<int, int[]>>(map =>
                                                                                        map.Count == 2 &&
                                                                                        ContainsSingleItem(map, firstSeller.Id) &&
-                                                                                       ContainsSingleItem(map, secondSeller.Id)),
-                                           Arg.Any<CancellationToken>());
+                                                                                       ContainsSingleItem(map, secondSeller.Id)));
     }
 
 

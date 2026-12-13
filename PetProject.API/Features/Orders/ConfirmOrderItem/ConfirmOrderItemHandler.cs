@@ -129,8 +129,7 @@ public sealed partial class ConfirmOrderItemHandler(AppDbContext dbContext,
         {
             await orderRealtimeNotifier.NotifyBuyerAboutConfirmedItemAsync(buyerId,
                                                                            orderId,
-                                                                           orderItemId,
-                                                                           CancellationToken.None);
+                                                                           orderItemId);
         }
         catch (Exception exception)
         {

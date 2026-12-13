@@ -6,8 +6,7 @@ public sealed class SignalROrderRealtimeNotifier(IHubContext<OrderHub, IOrderCli
     : IOrderRealtimeNotifier
 {
     public async Task NotifySellersAsync(int orderId,
-                                         IReadOnlyDictionary<int, int[]> orderItemIdsBySeller,
-                                         CancellationToken cancellationToken)
+                                         IReadOnlyDictionary<int, int[]> orderItemIdsBySeller)
     {
         foreach ((int sellerUserId, int[] orderItemIds) in orderItemIdsBySeller)
         {
@@ -18,10 +17,7 @@ public sealed class SignalROrderRealtimeNotifier(IHubContext<OrderHub, IOrderCli
     }
 
 
-    public Task NotifyBuyerAboutConfirmedItemAsync(int buyerId,
-                                                   int orderId,
-                                                   int orderItemId,
-                                                   CancellationToken cancellationToken)
+    public Task NotifyBuyerAboutConfirmedItemAsync(int buyerId, int orderId, int orderItemId)
     {
         return hubContext.Clients
                         .User(buyerId.ToString())
@@ -29,11 +25,7 @@ public sealed class SignalROrderRealtimeNotifier(IHubContext<OrderHub, IOrderCli
     }
 
 
-    public Task NotifyAboutCancelledItemAsync(int buyerId,
-                                              int sellerId,
-                                              int orderId,
-                                              int orderItemId,
-                                              CancellationToken cancellationToken)
+    public Task NotifyAboutCancelledItemAsync(int buyerId, int sellerId, int orderId, int orderItemId)
     {
         OrderItemCancelledNotification notification = new(orderId, orderItemId);
 

@@ -95,8 +95,7 @@ public sealed class CancelOrderItemHandlerTests
                        .NotifyAboutCancelledItemAsync(buyer.Id,
                                                       seller.Id,
                                                       order.Id,
-                                                      item.Id,
-                                                      Arg.Any<CancellationToken>());
+                                                      item.Id);
     }
 
 
@@ -110,8 +109,7 @@ public sealed class CancelOrderItemHandlerTests
         _notifier.NotifyAboutCancelledItemAsync(Arg.Any<int>(),
                                                 Arg.Any<int>(),
                                                 Arg.Any<int>(),
-                                                Arg.Any<int>(),
-                                                Arg.Any<CancellationToken>())
+                                                Arg.Any<int>())
                  .Returns(Task.FromException(new InvalidOperationException("SignalR is unavailable")));
 
         // Act
@@ -213,8 +211,7 @@ public sealed class CancelOrderItemHandlerTests
                        .NotifyAboutCancelledItemAsync(Arg.Any<int>(),
                                                       Arg.Any<int>(),
                                                       Arg.Any<int>(),
-                                                      Arg.Any<int>(),
-                                                      Arg.Any<CancellationToken>());
+                                                      Arg.Any<int>());
     }
 
 

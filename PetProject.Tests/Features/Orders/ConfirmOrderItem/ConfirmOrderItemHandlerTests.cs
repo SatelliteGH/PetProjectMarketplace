@@ -77,8 +77,7 @@ public sealed class ConfirmOrderItemHandlerTests
         await _notifier.Received(1)
                        .NotifyBuyerAboutConfirmedItemAsync(buyer.Id,
                                                            order.Id,
-                                                           item.Id,
-                                                           Arg.Any<CancellationToken>());
+                                                           item.Id);
     }
 
 
@@ -95,8 +94,7 @@ public sealed class ConfirmOrderItemHandlerTests
         await _notifier.DidNotReceive()
                        .NotifyBuyerAboutConfirmedItemAsync(Arg.Any<int>(),
                                                            Arg.Any<int>(),
-                                                           Arg.Any<int>(),
-                                                           Arg.Any<CancellationToken>());
+                                                           Arg.Any<int>());
     }
 
 
@@ -108,8 +106,7 @@ public sealed class ConfirmOrderItemHandlerTests
 
         _notifier.NotifyBuyerAboutConfirmedItemAsync(Arg.Any<int>(),
                                                      Arg.Any<int>(),
-                                                     Arg.Any<int>(),
-                                                     Arg.Any<CancellationToken>())
+                                                     Arg.Any<int>())
                  .Returns(Task.FromException(new InvalidOperationException("SignalR is unavailable")));
 
         // Act
