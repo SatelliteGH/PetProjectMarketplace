@@ -58,7 +58,7 @@ public sealed class SendMessageHandler(AppDbContext dbContext, TimeProvider time
 
             return new SendMessageResult(ToResponse(message), true);
         }
-        catch (DbUpdateException exception) when (exception.IsUniqueViolation("IX_ChatMessages_ConversationId_SenderId_ClientMessageId"))
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(ConstraintNames.ChatMessageClientMessageIdIndex))
         {
             dbContext.ChangeTracker.Clear();
 

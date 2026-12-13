@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using PetProject.API.Domain.Chat;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Infrastructure.Persistence;
@@ -46,7 +45,7 @@ public sealed class CreateConversationHandler(AppDbContext dbContext, TimeProvid
 
             return new CreateConversationResult(ToResponse(newConversation), true);
         }
-        catch (DbUpdateException exception) when (IsConversationUniqueViolation(exception))
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation(ConstraintNames.ConversationBuyerSellerIndex))
         {
             dbContext.ChangeTracker.Clear();
 
@@ -72,15 +71,5 @@ public sealed class CreateConversationHandler(AppDbContext dbContext, TimeProvid
                                               conversation.SellerProfileId,
                                               conversation.CreatedAt,
                                               conversation.LastMessageAt);
-    }
-
-
-    private static bool IsConversationUniqueViolation(DbUpdateException exception)
-    {
-        return exception.InnerException is PostgresException
-        {
-            SqlState: PostgresErrorCodes.UniqueViolation,
-            ConstraintName: "IX_Conversations_BuyerId_SellerProfileId"
-        };
     }
 }

@@ -1,7 +1,6 @@
 ﻿using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
-using Npgsql;
 using PetProject.API.Domain.Carts;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Notifications;
@@ -106,25 +105,19 @@ public sealed partial class CreateOrderHandler(AppDbContext dbContext,
             LogCartModifiedConcurrently(buyerId, request.CartId);
             throw new CartModifiedConcurrentlyException();
         }
-        catch (DbUpdateException exception) when (idempotencyKey is not null)
+        catch (DbUpdateException exception) when (idempotencyKey is not null &&
+                                                  exception.IsUniqueViolation(ConstraintNames.OrderIdempotencyKeyIndex))
         {
-            if (exception.InnerException is PostgresException
-                {
-                    SqlState: PostgresErrorCodes.UniqueViolation,
-                    ConstraintName: "IX_Orders_BuyerId_IdempotencyKey"
-                })
+            await transaction.RollbackAsync(CancellationToken.None);
+            dbContext.ChangeTracker.Clear();
+            int? orderId = await FindOrderIdAsync(buyerId, idempotencyKey, CancellationToken.None);
+
+            if (orderId.HasValue)
             {
-                await transaction.RollbackAsync(CancellationToken.None);
-                dbContext.ChangeTracker.Clear();
-                int? orderId = await FindOrderIdAsync(buyerId, idempotencyKey, CancellationToken.None);
+                OrderMetrics.RacesRecovered.Add(1);
+                LogConcurrentCreationRecovered(orderId.Value, buyerId);
 
-                if (orderId.HasValue)
-                {
-                    OrderMetrics.RacesRecovered.Add(1);
-                    LogConcurrentCreationRecovered(orderId.Value, buyerId);
-
-                    return new CreateOrderResult(orderId.Value, IsNew: false);
-                }
+                return new CreateOrderResult(orderId.Value, IsNew: false);
             }
 
             throw;
