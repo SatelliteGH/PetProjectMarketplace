@@ -52,6 +52,19 @@ public static class ExceptionExtensions
 
         return false;
     }
+
+
+    public static bool IsUniqueViolation(this DbUpdateException exception, string constraintName)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } postgresException &&
+                postgresException.ConstraintName == constraintName)
+                return true;
+        }
+
+        return false;
+    }
 }
 
 public sealed class CartNotFoundException : Exception;
@@ -78,6 +91,8 @@ public sealed class ConversationNotFoundException : Exception;
 public sealed class ChatSellerNotFoundException : Exception;
 
 public sealed class SelfConversationNotAllowedException : Exception;
+
+public sealed class ChatMessageIdempotencyConflictException : Exception;
 
 public sealed class InvalidCursorException : Exception;
 

@@ -98,6 +98,10 @@ public sealed class AppExceptionHandler(ILogger<AppExceptionHandler> logger) : I
                                                     "Self conversation not allowed",
                                                     "You cannot create a conversation with yourself."),
 
+            ChatMessageIdempotencyConflictException => (StatusCodes.Status409Conflict,
+                                                        "Idempotency key reused",
+                                                        "The clientMessageId was already used for a different message."),
+
             InvalidCursorException => (StatusCodes.Status400BadRequest,
                                        "Invalid cursor",
                                        "The pagination cursor is malformed."),
