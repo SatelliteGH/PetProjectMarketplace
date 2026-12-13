@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PetProject.API.Domain.Chat;
+using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Infrastructure.Configurations;
 
@@ -29,7 +30,8 @@ public class ChatMessageConfiguration : IEntityTypeConfiguration<ChatMessage>
         builder.HasIndex(m => new { m.ConversationId, m.CreatedAt, m.Id });
         builder.HasIndex(m => new { m.ConversationId, m.SenderId, m.ClientMessageId })
                .IsUnique()
-               .HasFilter("\"ClientMessageId\" IS NOT NULL");
+               .HasFilter("\"ClientMessageId\" IS NOT NULL")
+               .HasDatabaseName(ConstraintNames.ChatMessageClientMessageIdIndex);
 
         builder.HasOne(m => m.Conversation)
                .WithMany(c => c.Messages)

@@ -1,6 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using PetProject.API.Domain.Chat;
+using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Infrastructure.Configurations;
 
@@ -28,7 +29,8 @@ public class ConversationConfiguration : IEntityTypeConfiguration<Conversation>
                .IsRequired();
 
         builder.HasIndex(c => new {c.BuyerId, c.SellerProfileId})
-               .IsUnique();
+               .IsUnique()
+               .HasDatabaseName(ConstraintNames.ConversationBuyerSellerIndex);
 
         builder.HasIndex(c => new { c.BuyerId, c.LastMessageAt });
 
