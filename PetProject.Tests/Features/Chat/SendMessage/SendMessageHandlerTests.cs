@@ -4,6 +4,7 @@ using NSubstitute;
 using PetProject.API.Domain.Chat;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Users;
+using PetProject.API.Features.Chat.GetMessages;
 using PetProject.API.Features.Chat.Realtime;
 using PetProject.API.Features.Chat.SendMessage;
 using PetProject.API.Infrastructure.Persistence;
@@ -17,6 +18,7 @@ public sealed class SendMessageHandlerTests
 {
     private PostgresTestDatabase _database = null!;
     private AppDbContext _dbContext = null!;
+    private IChatRealtimeNotifier _notifier = null!;
     private SendMessageHandler _sut = null!;
 
 
@@ -25,9 +27,10 @@ public sealed class SendMessageHandlerTests
     {
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
+        _notifier = Substitute.For<IChatRealtimeNotifier>();
         _sut = new SendMessageHandler(_dbContext,
                                       TimeProvider.System,
-                                      Substitute.For<IChatRealtimeNotifier>(),
+                                      _notifier,
                                       NullLogger<SendMessageHandler>.Instance);
     }
 
@@ -267,6 +270,86 @@ public sealed class SendMessageHandlerTests
 
         await using AppDbContext assertContext = _database.CreateContext();
         Assert.That(await assertContext.ChatMessages.CountAsync(), Is.EqualTo(1));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenMessageIsNew_NotifiesBothParticipants()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Conversation conversation = await SeedConversationAsync(buyer, seller);
+        Guid clientMessageId = Guid.NewGuid();
+
+        // Act
+        SendMessageResult result = await _sut.Handle(buyer.Id,
+                                                     conversation.Id,
+                                                     new SendMessageRequest("hello", clientMessageId),
+                                                     CancellationToken.None);
+
+        // Assert
+        await _notifier.Received(1)
+                       .NotifyConversationMessageAsync(
+                           Arg.Is<IReadOnlyCollection<int>>(participantIds => participantIds.Count == 2 &&
+                                                                              participantIds.Contains(buyer.Id) &&
+                                                                              participantIds.Contains(seller.Id)),
+                           conversation.Id,
+                           Arg.Is<ChatMessageResponse>(message => message.Id == result.Message.Id &&
+                                                                  message.SenderId == buyer.Id &&
+                                                                  message.Body == "hello" &&
+                                                                  message.ClientMessageId == clientMessageId));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenNotificationFails_StillPersistsMessage()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Conversation conversation = await SeedConversationAsync(buyer, seller);
+
+        _notifier.NotifyConversationMessageAsync(Arg.Any<IReadOnlyCollection<int>>(),
+                                                 Arg.Any<int>(),
+                                                 Arg.Any<ChatMessageResponse>())
+                 .Returns(Task.FromException(new InvalidOperationException("SignalR is unavailable")));
+
+        // Act
+        SendMessageResult result = await _sut.Handle(buyer.Id,
+                                                     conversation.Id,
+                                                     new SendMessageRequest("hello"),
+                                                     CancellationToken.None);
+
+        // Assert
+        Assert.That(result.IsNew, Is.True);
+
+        await using AppDbContext assertContext = _database.CreateContext();
+        Assert.That(await assertContext.ChatMessages.CountAsync(), Is.EqualTo(1));
+    }
+
+
+    [Test]
+    public async Task Handle_WhenClientMessageIdIsReplayed_DoesNotNotifyAgain()
+    {
+        // Arrange
+        User buyer = await OrderTestData.SeedBuyerAsync(_dbContext);
+        User seller = await OrderTestData.SeedSellerAsync(_dbContext);
+        Conversation conversation = await SeedConversationAsync(buyer, seller);
+        SendMessageRequest request = new("hello", Guid.NewGuid());
+
+        await _sut.Handle(buyer.Id, conversation.Id, request, CancellationToken.None);
+
+        // Act
+        SendMessageResult replay = await _sut.Handle(buyer.Id, conversation.Id, request, CancellationToken.None);
+
+        // Assert
+        Assert.That(replay.IsNew, Is.False);
+
+        await _notifier.Received(1)
+                       .NotifyConversationMessageAsync(Arg.Any<IReadOnlyCollection<int>>(),
+                                                       Arg.Any<int>(),
+                                                       Arg.Any<ChatMessageResponse>());
     }
 
 

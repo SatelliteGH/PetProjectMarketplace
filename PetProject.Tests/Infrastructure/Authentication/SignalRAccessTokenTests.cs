@@ -40,6 +40,17 @@ public sealed class SignalRAccessTokenTests
     }
 
 
+    [Test]
+    public void FromQuery_WhenPathIsChatHubAndTokenIsPresent_ReturnsToken()
+    {
+        DefaultHttpContext context = CreateContext("/hubs/chat/negotiate", "?access_token=abc");
+
+        string? accessToken = SignalRAccessToken.FromQuery(context.Request, ApiRoutes.OrderHub, ApiRoutes.ChatHub);
+
+        Assert.That(accessToken, Is.EqualTo("abc"));
+    }
+
+
     private static DefaultHttpContext CreateContext(string path, string? queryString)
     {
         DefaultHttpContext context = new();
