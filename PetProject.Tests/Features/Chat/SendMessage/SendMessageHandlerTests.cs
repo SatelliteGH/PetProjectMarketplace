@@ -1,7 +1,10 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
 using PetProject.API.Domain.Chat;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Domain.Users;
+using PetProject.API.Features.Chat.Realtime;
 using PetProject.API.Features.Chat.SendMessage;
 using PetProject.API.Infrastructure.Persistence;
 using PetProject.Tests.Infrastructure;
@@ -22,7 +25,10 @@ public sealed class SendMessageHandlerTests
     {
         _database = await PostgresTestDatabase.CreateAsync();
         _dbContext = _database.CreateContext();
-        _sut = new SendMessageHandler(_dbContext, TimeProvider.System);
+        _sut = new SendMessageHandler(_dbContext,
+                                      TimeProvider.System,
+                                      Substitute.For<IChatRealtimeNotifier>(),
+                                      NullLogger<SendMessageHandler>.Instance);
     }
 
 
@@ -142,8 +148,14 @@ public sealed class SendMessageHandlerTests
 
         AsyncBarrier barrier = new(participantCount: 2);
 
-        SendMessageHandler firstHandler = new(firstContext, new BarrierTimeProvider(barrier));
-        SendMessageHandler secondHandler = new(secondContext, new BarrierTimeProvider(barrier));
+        SendMessageHandler firstHandler = new(firstContext,
+                                              new BarrierTimeProvider(barrier),
+                                              Substitute.For<IChatRealtimeNotifier>(),
+                                              NullLogger<SendMessageHandler>.Instance);
+        SendMessageHandler secondHandler = new(secondContext,
+                                               new BarrierTimeProvider(barrier),
+                                               Substitute.For<IChatRealtimeNotifier>(),
+                                               NullLogger<SendMessageHandler>.Instance);
 
         // Act
         Func<Task> act = () => Task.WhenAll(
@@ -230,8 +242,14 @@ public sealed class SendMessageHandlerTests
 
         AsyncBarrier barrier = new(participantCount: 2);
 
-        SendMessageHandler firstHandler = new(firstContext, new BarrierTimeProvider(barrier));
-        SendMessageHandler secondHandler = new(secondContext, new BarrierTimeProvider(barrier));
+        SendMessageHandler firstHandler = new(firstContext,
+                                              new BarrierTimeProvider(barrier),
+                                              Substitute.For<IChatRealtimeNotifier>(),
+                                              NullLogger<SendMessageHandler>.Instance);
+        SendMessageHandler secondHandler = new(secondContext,
+                                               new BarrierTimeProvider(barrier),
+                                               Substitute.For<IChatRealtimeNotifier>(),
+                                               NullLogger<SendMessageHandler>.Instance);
 
         SendMessageRequest request = new("hello", clientMessageId);
 

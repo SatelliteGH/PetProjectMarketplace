@@ -2,11 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using PetProject.API.Domain.Chat;
 using PetProject.API.Domain.Exceptions;
 using PetProject.API.Features.Chat.GetMessages;
+using PetProject.API.Features.Chat.Realtime;
 using PetProject.API.Infrastructure.Persistence;
 
 namespace PetProject.API.Features.Chat.SendMessage;
 
-public sealed class SendMessageHandler(AppDbContext dbContext, TimeProvider timeProvider)
+public sealed partial class SendMessageHandler(AppDbContext dbContext,
+                                               TimeProvider timeProvider,
+                                               IChatRealtimeNotifier chatRealtimeNotifier,
+                                               ILogger<SendMessageHandler> logger)
 {
     public async Task<SendMessageResult> Handle(int userId,
                                                 int conversationId,
@@ -56,7 +60,10 @@ public sealed class SendMessageHandler(AppDbContext dbContext, TimeProvider time
             dbContext.ChatMessages.Add(message);
             await dbContext.SaveChangesAsync(cancellationToken);
 
-            return new SendMessageResult(ToResponse(message), true);
+            ChatMessageResponse response = ToResponse(message);
+            await NotifyParticipantsSafelyAsync(conversation, response);
+
+            return new SendMessageResult(response, true);
         }
         catch (DbUpdateException exception) when (exception.IsUniqueViolation(ConstraintNames.ChatMessage.ClientMessageId))
         {
@@ -92,4 +99,23 @@ public sealed class SendMessageHandler(AppDbContext dbContext, TimeProvider time
                                        message.CreatedAt,
                                        message.ClientMessageId);
     }
+
+
+    private async Task NotifyParticipantsSafelyAsync(Conversation conversation, ChatMessageResponse message)
+    {
+        try
+        {
+            await chatRealtimeNotifier.NotifyConversationMessageAsync([conversation.BuyerId, conversation.SellerProfileId],
+                                                                      conversation.Id,
+                                                                      message);
+        }
+        catch (Exception exception)
+        {
+            LogParticipantsNotificationFailed(exception, conversation.Id);
+        }
+    }
+
+
+    [LoggerMessage(LogLevel.Warning, "Failed to notify participants of a chat message for conversation {ConversationId}.")]
+    partial void LogParticipantsNotificationFailed(Exception exception, int conversationId);
 }

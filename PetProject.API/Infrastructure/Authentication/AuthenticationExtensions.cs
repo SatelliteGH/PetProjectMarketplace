@@ -52,7 +52,9 @@ public static class AuthenticationExtensions
                      {
                          OnMessageReceived = context =>
                          {
-                             string? accessToken = SignalRAccessToken.FromQuery(context.Request, ApiRoutes.OrderHub);
+                             string? accessToken = SignalRAccessToken.FromQuery(context.Request,
+                                                                              ApiRoutes.OrderHub,
+                                                                              ApiRoutes.ChatHub);
 
                              if (accessToken is not null)
                                  context.Token = accessToken;
